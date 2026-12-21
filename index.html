@@ -1,0 +1,3694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anexo N.° 3 - Ficha de Trayectoria Educativa del Estudiante (MINEDU)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- jsPDF y jsPDF-AutoTable para exportación vectorial A4 exacta -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            minedu: {
+              50: '#eef4ff',
+              100: '#dce7ff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e3a8a',
+              800: '#172554',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos de vista previa oficial tipo documento A4 e impresión */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .doc-sheet {
+      background: #ffffff;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      border: 1px solid #cbd5e1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto 24px auto;
+      padding: 36px 40px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+
+    .doc-table th,
+    .doc-table td {
+      border: 1px solid #000000;
+      padding: 5px 7px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .doc-table th {
+      background-color: #e8e8e8;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .doc-label-cell {
+      background-color: #e8e8e8;
+      font-weight: 700;
+    }
+
+    .doc-box {
+      border: 1px solid #000000;
+      min-height: 54px;
+      padding: 6px 8px;
+      margin-top: 3px;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .doc-selected-cell {
+      background-color: #dbeafe;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .doc-sheet {
+        padding: 18px 14px;
+        font-size: 11px;
+      }
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 7mm 8mm;
+    }
+
+    /* Estilos específicos al imprimir desde navegador */
+    @media print {
+      html,
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: auto !important;
+        display: block !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      header,
+      aside,
+      #sidebar-backdrop,
+      #empty-state,
+      #editor-view,
+      #toast-container,
+      #modal-config,
+      #modal-bulk,
+      #modal-confirm,
+      .no-print {
+        display: none !important;
+      }
+
+      body > div,
+      main,
+      #preview-view,
+      #official-preview-container {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
+      .doc-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 1mm 1mm !important;
+        font-size: 10.2px !important;
+        line-height: 1.24 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .doc-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .doc-table {
+        margin-bottom: 8px !important;
+        page-break-inside: auto;
+      }
+
+      .doc-table th,
+      .doc-table td {
+        padding: 3px 5px !important;
+      }
+
+      .doc-box {
+        min-height: 32px !important;
+        padding: 4px 6px !important;
+        margin-bottom: 7px !important;
+      }
+
+      .doc-signatures {
+        margin-top: 12px !important;
+        padding-top: 4px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .doc-table tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== BARRA SUPERIOR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Identidad y botón menú móvil -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-toggle-sidebar" type="button"
+          class="lg:hidden p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+          aria-label="Abrir lista de estudiantes">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-minedu-700 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Anexo N.° 3 — Trayectoria Educativa</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              RM 751-2026-MINEDU
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-xs text-slate-500 truncate">
+            Gestión de fichas individuales y exportación oficial a PDF
+          </p>
+        </div>
+      </div>
+
+      <!-- Acciones principales -->
+      <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+        <span id="autosave-badge" class="hidden md:inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Guardado
+        </span>
+
+        <button id="btn-open-config" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline">Datos y Firmas</span>
+        </button>
+
+        <button id="btn-toggle-preview" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span id="preview-btn-label">Vista Previa</span>
+        </button>
+
+        <button id="btn-export-current-pdf" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>PDF Actual</span>
+        </button>
+
+        <button id="btn-export-all-pdf" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+          </svg>
+          <span class="hidden sm:inline">PDF Todos</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENEDOR PRINCIPAL ==================== -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto flex relative">
+
+    <!-- Fondo oscuro para sidebar en móvil -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden no-print"></div>
+
+    <!-- ==================== PANEL LATERAL: LISTA DE ESTUDIANTES ==================== -->
+    <aside id="sidebar-panel"
+      class="fixed lg:sticky top-0 lg:top-[61px] left-0 z-40 lg:z-10 h-screen lg:h-[calc(100vh-61px)] w-80 max-w-[88vw] bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out no-print">
+
+      <!-- Cabecera del panel lateral -->
+      <div class="p-4 border-b border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Lista de Estudiantes</h2>
+            <p id="roster-stats" class="text-xs text-slate-500">0 estudiantes registrados</p>
+          </div>
+          <button id="btn-close-sidebar" type="button" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Botones de ingreso -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-add-student" type="button"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Nuevo Alumno
+          </button>
+          <button id="btn-open-bulk" type="button"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            Pegar Lista
+          </button>
+        </div>
+
+        <!-- Buscador -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="student-search" type="text" placeholder="Buscar estudiante..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-xs outline-none transition" />
+        </div>
+
+        <!-- Filtros rápidos -->
+        <div class="flex gap-1 text-[11px]">
+          <button data-filter="all" class="filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-blue-600 text-white transition">Todos</button>
+          <button data-filter="incomplete" class="filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Pendientes</button>
+          <button data-filter="alert" class="filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Alerta &lt;11</button>
+        </div>
+      </div>
+
+      <!-- Lista desplazable de alumnos -->
+      <div id="student-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+        <!-- Renderizado dinámicamente -->
+      </div>
+
+      <!-- Pie del panel lateral: respaldo JSON -->
+      <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-backup-json" type="button"
+            class="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold transition flex items-center justify-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Guardar Respaldo
+          </button>
+          <label class="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold transition flex items-center justify-center gap-1 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Cargar Respaldo
+            <input id="input-restore-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== ÁREA PRINCIPAL ==================== -->
+    <main class="flex-1 min-w-0 p-3 sm:p-6">
+
+      <!-- Estado vacío si no hay estudiantes -->
+      <section id="empty-state" class="hidden max-w-xl mx-auto mt-12 bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <h2 class="text-lg font-bold text-slate-900">Aún no hay estudiantes en tu lista</h2>
+        <p class="text-sm text-slate-500 mt-1.5">
+          Agrega un estudiante manualmente o pega directamente tu nómina de matrícula para empezar a llenar las fichas del Anexo N.° 3.
+        </p>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button id="btn-empty-add" type="button" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+            + Agregar Primer Estudiante
+          </button>
+          <button id="btn-empty-bulk" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+            Pegar Lista Completa
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 1: FORMULARIO DE LLENADO ==================== -->
+      <section id="editor-view" class="max-w-5xl mx-auto space-y-5">
+
+        <!-- Cabecera del estudiante seleccionado -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="student-index-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
+                Estudiante #1
+              </span>
+              <span id="student-progress-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                0% completado
+              </span>
+              <span id="student-conduct-pill" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
+                Matrícula Condicional (Conducta &lt; 11)
+              </span>
+            </div>
+            <h2 id="active-student-title" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1 truncate">
+              Sin nombre
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              ANEXO N.° 3 — FICHA DE TRAYECTORIA EDUCATIVA DEL ESTUDIANTE — AÑO <span id="editor-year-label" class="font-semibold text-slate-700">2026</span>
+            </p>
+          </div>
+
+          <!-- Navegación entre estudiantes -->
+          <div class="flex items-center gap-2">
+            <button id="btn-prev-student" type="button" title="Estudiante anterior"
+              class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 disabled:opacity-40 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button id="btn-next-student" type="button" title="Siguiente estudiante"
+              class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 disabled:opacity-40 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+            <button id="btn-delete-student" type="button" title="Eliminar este estudiante"
+              class="p-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Índice rápido de secciones -->
+        <nav class="flex gap-1.5 overflow-x-auto pb-1 no-print" aria-label="Navegación de secciones">
+          <a href="#sec-1" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">I. Datos</a>
+          <a href="#sec-2" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">II. Familia</a>
+          <a href="#sec-3" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">III. Estudiante</a>
+          <a href="#sec-4" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">IV. Aprendizaje</a>
+          <a href="#sec-5" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">V. Asistencia</a>
+          <a href="#sec-6" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">VI. Conducta</a>
+          <a href="#sec-7" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">VII. Barreras</a>
+          <a href="#sec-8" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">VIII. Recomendaciones</a>
+          <a href="#sec-firmas" class="shrink-0 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 transition">Firmas</a>
+        </nav>
+
+        <!-- ========== SECCIÓN I: DATOS GENERALES ========== -->
+        <div id="sec-1" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">I. DATOS GENERALES</h3>
+            <span class="text-xs text-slate-500">Hoja 1 del formato oficial</span>
+          </div>
+          <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+              <label for="f-nombre" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">• Nombres y Apellidos</label>
+              <input id="f-nombre" type="text" placeholder="Ej. Quispe Mamani, Lucía Fernanda"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition" />
+            </div>
+
+            <div>
+              <label for="f-edad" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">• Edad</label>
+              <input id="f-edad" type="text" placeholder="Ej. 10 años"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-2">
+                <label for="f-grado-select" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">• Grado Cursado (Nivel)</label>
+                <select id="f-grado-select"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition">
+                  <!-- Opciones Inicial, Primaria y Secundaria pobladas por JS -->
+                </select>
+              </div>
+              <div>
+                <label for="f-seccion" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Sección</label>
+                <select id="f-seccion"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition">
+                  <option value="Única">Única</option>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                  <option value="">Sin sección</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="f-hermanos" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">▲ Número de hermanos y lugar que ocupa</label>
+              <input id="f-hermanos" type="text" placeholder="Ej. 3 hermanos, ocupa el 2.° lugar"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition" />
+            </div>
+
+            <div>
+              <label for="f-contacto" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                Contacto de PP. FF. <span class="text-slate-400 font-normal normal-case">(Opcional - Num. 6.1.1 g)</span>
+              </label>
+              <input id="f-contacto" type="text" placeholder="Ej. Madre: María Mamani - Cel. 987 654 321"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN II: ESTUDIANTE Y FAMILIA ========== -->
+        <div id="sec-2" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">II. ESTUDIANTE Y FAMILIA</h3>
+            <span class="text-xs text-slate-500">Seleccione las alternativas y agregue observaciones</span>
+          </div>
+          <div id="family-items-container" class="divide-y divide-slate-200">
+            <!-- Generado dinámicamente para los 5 ítems oficiales -->
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN III: ESTUDIANTE ========== -->
+        <div id="sec-3" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">III. ESTUDIANTE</h3>
+          </div>
+          <div class="p-5 space-y-5">
+            <div>
+              <label for="f-fortalezas" class="block text-xs font-bold text-slate-800 mb-1.5">
+                Fortalezas, cualidades o intereses destacados durante el año escolar
+              </label>
+              <textarea id="f-fortalezas" rows="3" placeholder="Ej. Muestra gran creatividad en artes visuales, iniciativa para liderar trabajos en equipo y facilidad para expresarse oralmente..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+            </div>
+
+            <div>
+              <label for="f-debilidades" class="block text-xs font-bold text-slate-800 mb-1.5">
+                Debilidades, limitaciones, o necesidades (emocionales, físicas u otras) identificadas en el estudiante
+              </label>
+              <textarea id="f-debilidades" rows="3" placeholder="Indique si requiere algún acompañamiento socioemocional, apoyo en autorregulación, atención o necesidades específicas..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+            </div>
+
+            <div>
+              <label for="f-relacion" class="block text-xs font-bold text-slate-800 mb-1.5">
+                Descripción de la relación del estudiante con sus compañeros en el aula, los recreos, y otras actividades.
+              </label>
+              <textarea id="f-relacion" rows="3" placeholder="Ej. Se integra con respeto durante las dinámicas de aula y recreos; suele colaborar con sus compañeros..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN IV: ESTUDIANTE Y APRENDIZAJE ========== -->
+        <div id="sec-4" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">IV. ESTUDIANTE Y APRENDIZAJE</h3>
+                <span id="areas-level-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800">
+                  Áreas: Primaria
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">Avance del estudiante en sus aprendizajes (se cargan automáticamente según el grado elegido)</p>
+            </div>
+            <button id="btn-add-area" type="button"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+              + Agregar área adicional
+            </button>
+          </div>
+
+          <div class="p-4 sm:p-5 space-y-3">
+            <div class="rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs text-blue-900 flex items-start gap-2">
+              <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>
+                <strong>Sugerencia normativa (Num. 6.1.1 g):</strong> En <strong>Comunicación</strong>, especifique el nivel alcanzado en <strong>comprensión lectora</strong>, dificultades y avances. Puede registrar calificación literal (AD, A, B, C) o vigesimal (0–20) junto con la conclusión descriptiva.
+              </span>
+            </div>
+
+            <div id="areas-container" class="space-y-3">
+              <!-- Áreas curriculares renderizadas dinámicamente -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN V: REPORTE DE ASISTENCIA Y PUNTUALIDAD ========== -->
+        <div id="sec-5" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">V. REPORTE DE ASISTENCIA Y PUNTUALIDAD</h3>
+          </div>
+          <div id="attendance-items-container" class="divide-y divide-slate-200">
+            <!-- 3 ítems de asistencia renderizados dinámicamente -->
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN VI: NOTA DE CONDUCTA ========== -->
+        <div id="sec-6" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">VI. NOTA DE CONDUCTA</h3>
+            <span class="text-xs text-slate-500">Escala vigesimal (0 a 20) — DS N.° 021-2026-MINEDU</span>
+          </div>
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div class="sm:col-span-1">
+                <label for="f-conducta-nota" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nota obtenida</label>
+                <input id="f-conducta-nota" type="number" min="0" max="20" step="1" placeholder="0 - 20"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-base font-bold text-center outline-none transition" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="f-conducta-desc" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Descripción</label>
+                <textarea id="f-conducta-desc" rows="3" placeholder="Descripción cualitativa del comportamiento del estudiante durante el año escolar..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+              </div>
+            </div>
+
+            <!-- Alerta normativa automática cuando conducta < 11 -->
+            <div id="conduct-alert-box" class="hidden rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex items-start gap-2.5">
+              <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <div>
+                <p class="font-bold">Nota de conducta desaprobatoria (menor a 11):</p>
+                <p class="mt-0.5">Según el numeral 6.1.4 de la RM N.° 751-2026-MINEDU, es <strong>obligatorio consignar una descripción cualitativa</strong> del comportamiento y el estudiante pasa automáticamente a <strong>matrícula condicional</strong> para el siguiente año.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN VII: BARRERAS Y APOYOS EDUCATIVOS ========== -->
+        <div id="sec-7" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">VII. BARRERAS Y APOYOS EDUCATIVOS</h3>
+            <button id="btn-no-barriers" type="button"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600 transition">
+              Indicar "No presenta"
+            </button>
+          </div>
+          <div class="p-5 space-y-4">
+            <div>
+              <label for="f-barreras" class="block text-xs font-bold text-slate-800 mb-1.5">
+                Barrera educativa que enfrenta el estudiante <span class="italic font-normal text-slate-500">(describir)</span>
+              </label>
+              <textarea id="f-barreras" rows="3" placeholder="Ej. Barrera curricular/didáctica ante textos extensos sin apoyo visual, o 'No presenta barreras educativas identificadas'..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+            </div>
+            <div>
+              <label for="f-apoyos" class="block text-xs font-bold text-slate-800 mb-1.5">
+                Apoyo educativo que requiere el estudiante <span class="italic font-normal text-slate-500">(describir)</span>
+              </label>
+              <textarea id="f-apoyos" rows="3" placeholder="Ej. Uso de organizadores visuales, instrucciones segmentadas y ubicación preferencial cerca del docente..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN VIII: RECOMENDACIONES PARA EL NUEVO GRADO ========== -->
+        <div id="sec-8" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">VIII. RECOMENDACIONES PARA EL NUEVO GRADO</h3>
+          </div>
+          <div class="p-5">
+            <textarea id="f-recomendaciones" rows="4" placeholder="Consigne orientaciones pedagógicas, estrategias que funcionaron bien y alertas clave para el docente del siguiente año..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm outline-none transition"></textarea>
+          </div>
+        </div>
+
+        <!-- ========== SECCIÓN FINAL: FIRMAS DEL PROFESOR Y DEL DIRECTOR ========== -->
+        <div id="sec-firmas" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-20">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900 tracking-wide">FIRMAS AL PIE DEL DOCUMENTO</h3>
+            <button id="btn-edit-firmas-shortcut" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800">
+              Editar nombres institucionales
+            </button>
+          </div>
+          <div class="p-5">
+            <p class="text-xs text-slate-500 mb-4">
+              Estos datos se incluirán automáticamente al final de la Hoja 2 en el PDF exportado de todos los estudiantes:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6">
+              <div class="border border-dashed border-slate-300 rounded-xl p-4 text-center bg-slate-50/70">
+                <div class="h-14 flex items-end justify-center pb-1">
+                  <img id="card-teacher-sig" src="" alt="Firma virtual del docente" class="hidden max-h-14 max-w-[180px] object-contain" />
+                </div>
+                <div class="border-t border-slate-800 w-56 mx-auto pt-2">
+                  <p class="text-xs font-bold text-slate-900 uppercase">Firma del Docente / Tutor(a)</p>
+                  <p id="card-teacher-name" class="text-xs text-slate-600 mt-0.5">(Sin nombre configurado)</p>
+                </div>
+              </div>
+              <div class="border border-dashed border-slate-300 rounded-xl p-4 text-center bg-slate-50/70">
+                <div class="h-14 flex items-end justify-center pb-1">
+                  <img id="card-director-sig" src="" alt="Firma virtual del director" class="hidden max-h-14 max-w-[180px] object-contain" />
+                </div>
+                <div class="border-t border-slate-800 w-56 mx-auto pt-2">
+                  <p class="text-xs font-bold text-slate-900 uppercase">Firma del Director(a) de la I.E.</p>
+                  <p id="card-director-name" class="text-xs text-slate-600 mt-0.5">Lic. David Molleapaza Sivincha</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra inferior rápida de acción -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-10">
+          <button id="btn-bottom-preview" type="button"
+            class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold transition">
+            Ver Formato Oficial (2 Hojas)
+          </button>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-bottom-export-one" type="button"
+              class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+              Exportar PDF de este Estudiante
+            </button>
+            <button id="btn-bottom-export-all" type="button"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              Exportar PDF de Toda el Aula
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 2: VISTA PREVIA OFICIAL (HOJAS A4) ==================== -->
+      <section id="preview-view" class="hidden max-w-4xl mx-auto">
+        <div class="mb-4 bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Vista Previa Oficial — Esquema Anexo N.° 3</h2>
+            <p class="text-xs text-slate-500">Distribución exacta en 2 hojas A4 lista para exportar en PDF o imprimir.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-back-to-edit" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              ← Volver a Editar
+            </button>
+            <button id="btn-print-browser" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+              Imprimir / Guardar PDF
+            </button>
+            <button id="btn-preview-download-pdf" type="button"
+              class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              Descargar PDF Vectorial
+            </button>
+          </div>
+        </div>
+
+        <div id="official-preview-container">
+          <!-- Renderizado dinámicamente con Hoja 1 y Hoja 2 fieles a las imágenes -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: CONFIGURACIÓN INSTITUCIONAL Y FIRMAS ==================== -->
+  <div id="modal-config" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Configuración del Documento y Firmas</h3>
+          <p class="text-xs text-slate-500">Estos datos se aplican a todas las fichas del Anexo N.° 3</p>
+        </div>
+        <button data-close-modal="modal-config" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-config" class="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="cfg-year" class="block text-xs font-bold text-slate-700 mb-1">Año del Anexo</label>
+            <input id="cfg-year" type="text" maxlength="4" placeholder="2026"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+          </div>
+          <div>
+            <label for="cfg-default-grade" class="block text-xs font-bold text-slate-700 mb-1">Grado por defecto</label>
+            <select id="cfg-default-grade"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-500 outline-none">
+              <!-- Opciones pobladas por JS -->
+            </select>
+          </div>
+          <div>
+            <label for="cfg-default-section" class="block text-xs font-bold text-slate-700 mb-1">Sección</label>
+            <select id="cfg-default-section"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-500 outline-none">
+              <option value="Única">Única</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="">Sin sección</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="cfg-ie" class="block text-xs font-bold text-slate-700 mb-1">Nombre de la Institución Educativa (opcional en encabezado)</label>
+          <input id="cfg-ie" type="text" placeholder="Ej. I.E. N.° 1234 José María Arguedas"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="cfg-teacher" class="block text-xs font-bold text-slate-700 mb-1">Nombre del Docente / Tutor(a)</label>
+            <input id="cfg-teacher" type="text" placeholder="Ej. Prof. Carlos Mendoza Pérez"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+          </div>
+          <div>
+            <label for="cfg-director" class="block text-xs font-bold text-slate-700 mb-1">Nombre del Director(a)</label>
+            <input id="cfg-director" type="text" placeholder="Lic. David Molleapaza Sivincha"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Opción para agregar Firma Virtual (Docente y Director) -->
+        <div class="rounded-2xl border border-blue-200 bg-blue-50/40 overflow-hidden">
+          <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Firma Virtual (Docente y Director)</p>
+                <p id="virtual-sig-status" class="text-[11px] text-slate-500">Dibuje su firma o suba una imagen PNG/JPG para incluirla en el PDF</p>
+              </div>
+            </div>
+            <button id="btn-toggle-virtual-sigs" type="button"
+              class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+              + Agregar Firma Virtual
+            </button>
+          </div>
+
+          <div id="virtual-sigs-panel" class="hidden px-4 pb-4 pt-2 border-t border-blue-200/80 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Firma Virtual del Docente -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800">Firma del Docente / Tutor(a)</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer transition">
+                    Subir imagen
+                    <input id="input-sig-teacher" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                  </label>
+                  <button id="btn-clear-sig-teacher" type="button"
+                    class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold transition">
+                    Limpiar
+                  </button>
+                </div>
+              </div>
+              <div class="relative rounded-xl border border-dashed border-slate-300 bg-white overflow-hidden">
+                <canvas id="canvas-sig-teacher" width="460" height="140" class="w-full h-28 block cursor-crosshair touch-none"></canvas>
+                <span id="placeholder-sig-teacher" class="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] text-slate-400 select-none">
+                  Firme aquí con el mouse o el dedo
+                </span>
+              </div>
+            </div>
+
+            <!-- Firma Virtual del Director -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800">Firma del Director(a)</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer transition">
+                    Subir imagen
+                    <input id="input-sig-director" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                  </label>
+                  <button id="btn-clear-sig-director" type="button"
+                    class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold transition">
+                    Limpiar
+                  </button>
+                </div>
+              </div>
+              <div class="relative rounded-xl border border-dashed border-slate-300 bg-white overflow-hidden">
+                <canvas id="canvas-sig-director" width="460" height="140" class="w-full h-28 block cursor-crosshair touch-none"></canvas>
+                <span id="placeholder-sig-director" class="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] text-slate-400 select-none">
+                  Firme aquí con el mouse o el dedo
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="cfg-place-date" class="block text-xs font-bold text-slate-700 mb-1">Lugar y fecha (opcional sobre las firmas)</label>
+          <input id="cfg-place-date" type="text" placeholder="Ej. Lima, diciembre de 2026"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input id="cfg-show-contact" type="checkbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+          <span class="text-xs text-slate-700">
+            Incluir fila de <strong>Contacto de PP. FF.</strong> en la Sección I cuando esté completada (Num. 6.1.1 g)
+          </span>
+        </label>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button data-close-modal="modal-config" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PEGAR LISTA MASIVA DE ESTUDIANTES ==================== -->
+  <div id="modal-bulk" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Ingresar Lista de Estudiantes</h3>
+          <p class="text-xs text-slate-500">Pegue los nombres desde Excel, SIAGIE o Word (uno por línea)</p>
+        </div>
+        <button data-close-modal="modal-bulk" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-bulk" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="bulk-grade" class="block text-xs font-bold text-slate-700 mb-1">Nivel y grado para toda esta lista</label>
+            <select id="bulk-grade"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-500 outline-none">
+              <!-- Opciones pobladas por JS -->
+            </select>
+          </div>
+          <div>
+            <label for="bulk-section" class="block text-xs font-bold text-slate-700 mb-1">Sección</label>
+            <select id="bulk-section"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-500 outline-none">
+              <option value="Única">Única</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="">Sin sección</option>
+            </select>
+          </div>
+        </div>
+        <p class="text-[11px] text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5">
+          Al importar, cada estudiante recibirá automáticamente las áreas curriculares oficiales del nivel elegido.
+        </p>
+
+        <div>
+          <label for="bulk-textarea" class="block text-xs font-bold text-slate-700 mb-1">
+            Nómina de estudiantes (un estudiante por línea; opcional: separar edad con punto y coma <code>;</code>)
+          </label>
+          <textarea id="bulk-textarea" rows="8"
+            placeholder="Aguilar Rojas, Mateo&#10;Benítez Castro, Valeria; 10 años&#10;Chávez Flores, Sebastián; 9 años&#10;Díaz Morales, Camila"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 text-sm font-mono outline-none"></textarea>
+        </div>
+
+        <div class="pt-1 flex justify-end gap-2">
+          <button data-close-modal="modal-bulk" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm">Agregar Estudiantes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMACIÓN PERSONALIZADA (SIN CONFIRM()) ==================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 p-6">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar acción</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2"></p>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTENEDOR DE NOTIFICACIONES TOAST ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none no-print"></div>
+
+  <!-- ==================== LÓGICA DE LA APLICACIÓN ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. CONSTANTES OFICIALES DEL ANEXO N.° 3 (RM N.° 751-2026-MINEDU)
+       * ========================================================================= */
+      const STORAGE_KEY = 'minedu_anexo3_trayectoria_v1';
+
+      // Catálogo oficial de grados por nivel (CNEB - Educación Básica Regular)
+      const GRADE_CATALOG = [
+        {
+          group: 'Educación Inicial',
+          items: [
+            { value: 'Inicial - Cuna (0 a 2 años)', level: 'inicial_c1' },
+            { value: 'Inicial - 3 años', level: 'inicial_c2' },
+            { value: 'Inicial - 4 años', level: 'inicial_c2' },
+            { value: 'Inicial - 5 años', level: 'inicial_c2' }
+          ]
+        },
+        {
+          group: 'Educación Primaria',
+          items: [
+            { value: '1.° de Primaria', level: 'primaria' },
+            { value: '2.° de Primaria', level: 'primaria' },
+            { value: '3.° de Primaria', level: 'primaria' },
+            { value: '4.° de Primaria', level: 'primaria' },
+            { value: '5.° de Primaria', level: 'primaria' },
+            { value: '6.° de Primaria', level: 'primaria' }
+          ]
+        },
+        {
+          group: 'Educación Secundaria',
+          items: [
+            { value: '1.° de Secundaria', level: 'secundaria' },
+            { value: '2.° de Secundaria', level: 'secundaria' },
+            { value: '3.° de Secundaria', level: 'secundaria' },
+            { value: '4.° de Secundaria', level: 'secundaria' },
+            { value: '5.° de Secundaria', level: 'secundaria' }
+          ]
+        }
+      ];
+
+      // Áreas curriculares oficiales del CNEB por nivel educativo
+      const AREAS_BY_LEVEL = {
+        inicial_c1: [
+          'Personal Social',
+          'Psicomotriz',
+          'Comunicación',
+          'Descubrimiento del Mundo',
+          'Otras'
+        ],
+        inicial_c2: [
+          'Personal Social',
+          'Psicomotriz',
+          'Comunicación',
+          'Matemática',
+          'Ciencia y Tecnología',
+          'Otras'
+        ],
+        primaria: [
+          'Matemática',
+          'Comunicación',
+          'Personal Social',
+          'Ciencia y Tecnología',
+          'Inglés',
+          'Arte y Cultura',
+          'Educación Física',
+          'Educación Religiosa',
+          'Otras'
+        ],
+        secundaria: [
+          'Matemática',
+          'Comunicación',
+          'Inglés',
+          'Arte y Cultura',
+          'Ciencias Sociales',
+          'Desarrollo Personal, Ciudadanía y Cívica (DPCC)',
+          'Educación Física',
+          'Educación Religiosa',
+          'Ciencia y Tecnología',
+          'Educación para el Trabajo (EPT)',
+          'Otras'
+        ]
+      };
+
+      const LEVEL_LABELS = {
+        inicial_c1: 'Inicial (Ciclo I)',
+        inicial_c2: 'Inicial (Ciclo II)',
+        primaria: 'Primaria',
+        secundaria: 'Secundaria'
+      };
+
+      // Equivalencias de nombres al cambiar de nivel para no perder datos ya escritos
+      function normalizeAreaKey(name) {
+        const key = String(name || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim();
+        if (key === 'arte' || key === 'arte y cultura') return 'arte';
+        return key;
+      }
+
+      function getLevelFromGrade(gradeStr) {
+        const clean = String(gradeStr || '').trim();
+        for (const group of GRADE_CATALOG) {
+          const found = group.items.find((it) => it.value === clean);
+          if (found) return found.level;
+        }
+        const lower = clean.toLowerCase();
+        if (lower.includes('cuna') || lower.includes('0 a 2') || lower.includes('1 año') || lower.includes('2 años')) {
+          return 'inicial_c1';
+        }
+        if (lower.includes('inicial') || lower.includes('3 años') || lower.includes('4 años') || lower.includes('5 años')) {
+          return 'inicial_c2';
+        }
+        if (lower.includes('secundaria')) {
+          return 'secundaria';
+        }
+        return 'primaria';
+      }
+
+      function formatFullGrade(gradoBase, seccion) {
+        const base = String(gradoBase || '').trim();
+        const sec = String(seccion || '').trim();
+        if (!base) return sec ? `Sección ${sec}` : '';
+        if (!sec) return base;
+        return /^secci[oó]n\b/i.test(sec) ? `${base} - ${sec}` : `${base} - Sección ${sec}`;
+      }
+
+      // Normaliza la sección hacia las opciones oficiales: Única, A, B, C o vacío
+      function normalizeSectionValue(sec) {
+        const raw = String(sec || '').trim();
+        if (!raw) return '';
+        const clean = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (clean === 'unica' || clean === 'u') return 'Única';
+        if (clean === 'a') return 'A';
+        if (clean === 'b') return 'B';
+        if (clean === 'c') return 'C';
+        return raw;
+      }
+
+      function parseGradeString(fullGrade) {
+        const raw = String(fullGrade || '').trim();
+        if (!raw) return { gradoBase: '4.° de Primaria', seccion: '' };
+
+        // Buscar coincidencia exacta o prefijo con el catálogo oficial
+        for (const group of GRADE_CATALOG) {
+          for (const item of group.items) {
+            if (raw === item.value) {
+              return { gradoBase: item.value, seccion: '' };
+            }
+            if (raw.startsWith(item.value)) {
+              const rest = raw.slice(item.value.length).replace(/^[\s\-–]+/, '').replace(/^secci[oó]n\s*/i, '').trim();
+              return { gradoBase: item.value, seccion: rest };
+            }
+          }
+        }
+        // Fallback inteligente por nivel
+        const lvl = getLevelFromGrade(raw);
+        const fallbackMap = {
+          inicial_c1: 'Inicial - Cuna (0 a 2 años)',
+          inicial_c2: 'Inicial - 5 años',
+          primaria: '4.° de Primaria',
+          secundaria: '1.° de Secundaria'
+        };
+        return { gradoBase: fallbackMap[lvl], seccion: '' };
+      }
+
+      function buildAreasForLevel(levelKey, existingAreas = []) {
+        const template = AREAS_BY_LEVEL[levelKey] || AREAS_BY_LEVEL.primaria;
+        const existingMap = new Map();
+        (existingAreas || []).forEach((a) => {
+          const k = normalizeAreaKey(a.nombre);
+          if (k && (a.calificacion?.trim() || a.descripcion?.trim())) {
+            existingMap.set(k, { calificacion: a.calificacion || '', descripcion: a.descripcion || '' });
+          }
+        });
+
+        return template.map((nombre) => {
+          const prev = existingMap.get(normalizeAreaKey(nombre));
+          return {
+            nombre,
+            calificacion: prev ? prev.calificacion : '',
+            descripcion: prev ? prev.descripcion : ''
+          };
+        });
+      }
+
+      function populateGradeSelect(selectEl, selectedValue) {
+        if (!selectEl) return;
+        selectEl.innerHTML = GRADE_CATALOG.map((grp) => `
+          <optgroup label="${escapeHtml(grp.group)}">
+            ${grp.items.map((it) => `
+              <option value="${escapeHtml(it.value)}">${escapeHtml(it.value)}</option>
+            `).join('')}
+          </optgroup>
+        `).join('');
+        if (selectedValue) {
+          selectEl.value = selectedValue;
+        }
+      }
+
+      const FAMILY_ITEMS = [
+        {
+          id: 'viveCon',
+          label: 'El estudiante vive con',
+          hint: '(marque una o más alternativas)',
+          multi: true,
+          options: ['Madre', 'Padre', 'Otro familiar o cuidador']
+        },
+        {
+          id: 'participa',
+          label: 'La familia participa de las actividades del aula/ la escuela',
+          hint: '(marque sólo una)',
+          multi: false,
+          options: ['Siempre', 'Ocasionalmente', 'Casi Nunca']
+        },
+        {
+          id: 'comunicacion',
+          label: 'Existe una comunicación fluida entre el docente y la familia',
+          hint: '(marque sólo una)',
+          multi: false,
+          options: ['Siempre', 'Ocasionalmente', 'Casi Nunca']
+        },
+        {
+          id: 'afectacion',
+          label: 'La situación familiar ha afectado el desenvolvimiento del estudiante en la escuela',
+          hint: '(marque sólo una)',
+          multi: false,
+          options: [
+            'Sí, en relación con sus aprendizajes y comportamiento',
+            'Sí, en relación con su comportamiento',
+            'No ha sido afectado'
+          ]
+        },
+        {
+          id: 'apoyo',
+          label: 'La familia brinda apoyo específico al estudiante en relación a su aprendizaje y su comportamiento',
+          hint: '(marque sólo una)',
+          multi: false,
+          options: ['Siempre', 'Ocasionalmente', 'Casi Nunca']
+        }
+      ];
+
+      const ATTENDANCE_ITEMS = [
+        {
+          id: 'asiste',
+          label: 'El estudiante asiste a la escuela regularmente.'
+        },
+        {
+          id: 'puntual',
+          label: 'El estudiante llega a la escuela puntualmente.'
+        },
+        {
+          id: 'justifica',
+          label: 'Cuando el estudiante falta o llega tarde justifica su tardanza o inasistencias.'
+        }
+      ];
+
+      const ATTENDANCE_OPTIONS = ['Siempre', 'Ocasionalmente', 'Casi Nunca'];
+
+      /* =========================================================================
+       * 2. ESTADO GLOBAL DE LA APLICACIÓN
+       * ========================================================================= */
+      const DEFAULT_DIRECTOR_NAME = 'Lic. David Molleapaza Sivincha';
+
+      let state = {
+        config: {
+          year: '2026',
+          ieName: '',
+          defaultGrade: '4.° de Primaria',
+          defaultSection: 'Única',
+          teacherName: '',
+          directorName: DEFAULT_DIRECTOR_NAME,
+          teacherSignature: '',
+          directorSignature: '',
+          placeDate: '',
+          showContactInPdf: false
+        },
+        students: [],
+        activeStudentId: null,
+        viewMode: 'editor', // 'editor' | 'preview'
+        searchQuery: '',
+        filter: 'all' // 'all' | 'incomplete' | 'alert'
+      };
+
+      let pendingConfirmCallback = null;
+      let teacherSigPad = null;
+      let directorSigPad = null;
+
+      /* =========================================================================
+       * 3. FUNCIONES DE CREACIÓN DE MODELOS Y PERSISTENCIA
+       * ========================================================================= */
+      function generateId() {
+        return 'est_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function createBlankStudent(overrides = {}) {
+        const gradoBase = overrides.gradoBase !== undefined
+          ? overrides.gradoBase
+          : (state.config.defaultGrade || '4.° de Primaria');
+        const seccion = overrides.seccion !== undefined
+          ? overrides.seccion
+          : (state.config.defaultSection || '');
+        const nivel = getLevelFromGrade(gradoBase);
+        const gradoCompleto = overrides.grado !== undefined
+          ? overrides.grado
+          : formatFullGrade(gradoBase, seccion);
+
+        return {
+          id: generateId(),
+          // Sección I
+          nombres: overrides.nombres || '',
+          edad: overrides.edad || '',
+          gradoBase,
+          seccion,
+          nivel,
+          grado: gradoCompleto,
+          hermanos: overrides.hermanos || '',
+          contactoPPFF: overrides.contactoPPFF || '',
+          // Sección II
+          familia: {
+            viveCon: { selected: [], obs: '' },
+            participa: { selected: '', obs: '' },
+            comunicacion: { selected: '', obs: '' },
+            afectacion: { selected: '', obs: '' },
+            apoyo: { selected: '', obs: '' }
+          },
+          // Sección III
+          fortalezas: '',
+          debilidades: '',
+          relacion: '',
+          // Sección IV (cargada automáticamente según el nivel del grado elegido)
+          areas: buildAreasForLevel(nivel),
+          // Sección V
+          asistencia: {
+            asiste: { selected: '', desc: '' },
+            puntual: { selected: '', desc: '' },
+            justifica: { selected: '', desc: '' }
+          },
+          // Sección VI
+          conductaNota: '',
+          conductaDesc: '',
+          // Sección VII
+          barreras: '',
+          apoyos: '',
+          // Sección VIII
+          recomendaciones: ''
+        };
+      }
+
+      function createSampleStudent() {
+        const s = createBlankStudent({
+          nombres: 'Quispe Mamani, Lucía Fernanda (Ejemplo)',
+          edad: '10 años',
+          gradoBase: '4.° de Primaria',
+          seccion: 'A',
+          hermanos: '2 hermanos, ocupa el 1.° lugar',
+          contactoPPFF: 'Madre: Elena Mamani - Cel. 987 654 321'
+        });
+        s.familia.viveCon = { selected: ['Madre', 'Padre'], obs: 'Hogar nuclear estable.' };
+        s.familia.participa = { selected: 'Siempre', obs: 'Asiste puntualmente a reuniones y jornadas.' };
+        s.familia.comunicacion = { selected: 'Siempre', obs: 'Comunicación fluida vía cuaderno y WhatsApp.' };
+        s.familia.afectacion = { selected: 'No ha sido afectado', obs: '' };
+        s.familia.apoyo = { selected: 'Siempre', obs: 'Acompañan la lectura diaria en casa.' };
+        s.fortalezas = 'Muestra alto interés por la lectura y las artes visuales. Es solidaria, responsable con sus tareas y expresa sus ideas con claridad.';
+        s.debilidades = 'En ocasiones se frustra cuando resuelve problemas matemáticos de dos etapas; requiere refuerzo positivo para ganar seguridad.';
+        s.relacion = 'Mantiene una convivencia respetuosa y cordial en el aula y en los recreos; integra a compañeros que trabajan solos.';
+        s.areas[0] = { nombre: 'Matemática', calificacion: 'A', descripcion: 'Resuelve problemas de adición, sustracción y multiplicación; consolidar problemas de dos etapas.' };
+        s.areas[1] = { nombre: 'Comunicación', calificacion: 'AD', descripcion: 'Comprensión lectora en nivel destacado: infiere información implícita y opina con argumentos. Produce textos coherentes.' };
+        s.areas[2] = { nombre: 'Personal Social', calificacion: 'A', descripcion: 'Participa activamente en acuerdos de convivencia y valora la historia local.' };
+        s.areas[3] = { nombre: 'Ciencia y Tecnología', calificacion: 'A', descripcion: 'Formula hipótesis coherentes y registra observaciones ordenadamente.' };
+        s.areas[4] = { nombre: 'Inglés', calificacion: 'A', descripcion: 'Comprende vocabulario básico y expresiones cotidianas.' };
+        s.areas[5] = { nombre: 'Arte y Cultura', calificacion: 'AD', descripcion: 'Destaca en composición gráfica y expresión creativa.' };
+        s.areas[6] = { nombre: 'Educación Física', calificacion: 'A', descripcion: 'Participa activamente respetando reglas de juego limpio.' };
+        s.areas[7] = { nombre: 'Educación Religiosa', calificacion: 'A', descripcion: 'Practica valores de respeto y solidaridad en su entorno.' };
+        s.areas[8] = { nombre: 'Otras', calificacion: '', descripcion: '' };
+        s.asistencia.asiste = { selected: 'Siempre', desc: 'Asistencia continua durante todo el año.' };
+        s.asistencia.puntual = { selected: 'Siempre', desc: 'Ingresa antes del toque de timbre.' };
+        s.asistencia.justifica = { selected: 'Siempre', desc: 'Justificó 1 falta por control médico.' };
+        s.conductaNota = '18';
+        s.conductaDesc = 'Demuestra trato respetuoso, cumple las normas de disciplina escolar y fomenta el buen clima en el aula.';
+        s.barreras = 'No presenta barreras educativas identificadas.';
+        s.apoyos = 'No requiere apoyos especializados; mantener acompañamiento formativo regular.';
+        s.recomendaciones = 'Potenciar su gusto por la lectura mediante textos argumentativos y fortalecer su autonomía en resolución de problemas matemáticos complejos.';
+        return s;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            config: state.config,
+            students: state.students,
+            activeStudentId: state.activeStudentId
+          }));
+          flashAutosaveBadge();
+        } catch (err) {
+          console.error('Error guardando en localStorage:', err);
+          showToast('No se pudo guardar localmente (almacenamiento lleno o restringido). Use "Guardar Respaldo".', 'error');
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.config = { ...state.config, ...(parsed.config || {}) };
+              if (!state.config.directorName || !state.config.directorName.trim()) {
+                state.config.directorName = DEFAULT_DIRECTOR_NAME;
+              }
+              state.config.defaultSection = normalizeSectionValue(
+                state.config.defaultSection !== undefined ? state.config.defaultSection : 'Única'
+              );
+              if (Array.isArray(parsed.students)) {
+                state.students = parsed.students.map(normalizeStudent);
+              }
+              state.activeStudentId = parsed.activeStudentId || (state.students[0] ? state.students[0].id : null);
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Error cargando estado:', err);
+        }
+
+        // Primera vez: cargar 1 estudiante de ejemplo editable para facilitar la exploración
+        const sample = createSampleStudent();
+        state.students = [sample];
+        state.activeStudentId = sample.id;
+        saveState();
+      }
+
+      function normalizeStudent(st) {
+        const parsed = st.gradoBase
+          ? { gradoBase: st.gradoBase, seccion: normalizeSectionValue(st.seccion || '') }
+          : parseGradeString(st.grado);
+        parsed.seccion = normalizeSectionValue(parsed.seccion);
+        const nivel = st.nivel || getLevelFromGrade(parsed.gradoBase);
+        const blank = createBlankStudent({
+          gradoBase: parsed.gradoBase,
+          seccion: parsed.seccion
+        });
+        return {
+          ...blank,
+          ...st,
+          gradoBase: parsed.gradoBase,
+          seccion: parsed.seccion,
+          nivel,
+          grado: st.grado || formatFullGrade(parsed.gradoBase, parsed.seccion),
+          familia: {
+            viveCon: { ...blank.familia.viveCon, ...(st.familia?.viveCon || {}) },
+            participa: { ...blank.familia.participa, ...(st.familia?.participa || {}) },
+            comunicacion: { ...blank.familia.comunicacion, ...(st.familia?.comunicacion || {}) },
+            afectacion: { ...blank.familia.afectacion, ...(st.familia?.afectacion || {}) },
+            apoyo: { ...blank.familia.apoyo, ...(st.familia?.apoyo || {}) }
+          },
+          asistencia: {
+            asiste: { ...blank.asistencia.asiste, ...(st.asistencia?.asiste || {}) },
+            puntual: { ...blank.asistencia.puntual, ...(st.asistencia?.puntual || {}) },
+            justifica: { ...blank.asistencia.justifica, ...(st.asistencia?.justifica || {}) }
+          },
+          areas: Array.isArray(st.areas) && st.areas.length > 0 ? st.areas : blank.areas
+        };
+      }
+
+      function getActiveStudent() {
+        return state.students.find((s) => s.id === state.activeStudentId) || null;
+      }
+
+      /* =========================================================================
+       * 4. CÁLCULO DE PROGRESO Y ALERTAS NORMATIVAS
+       * ========================================================================= */
+      function computeStudentProgress(st) {
+        let filled = 0;
+        const total = 8; // 8 secciones del Anexo N.° 3
+
+        // I. Datos generales
+        if (st.nombres.trim() && st.grado.trim()) filled++;
+        // II. Familia (al menos 3 ítems marcados)
+        const famCount =
+          (st.familia.viveCon.selected.length > 0 ? 1 : 0) +
+          (st.familia.participa.selected ? 1 : 0) +
+          (st.familia.comunicacion.selected ? 1 : 0) +
+          (st.familia.afectacion.selected ? 1 : 0) +
+          (st.familia.apoyo.selected ? 1 : 0);
+        if (famCount >= 4) filled++;
+        // III. Estudiante
+        if (st.fortalezas.trim() || st.debilidades.trim() || st.relacion.trim()) filled++;
+        // IV. Aprendizaje (al menos 2 áreas con contenido)
+        const areaCount = st.areas.filter((a) => a.calificacion.trim() || a.descripcion.trim()).length;
+        if (areaCount >= 2) filled++;
+        // V. Asistencia
+        const attCount =
+          (st.asistencia.asiste.selected ? 1 : 0) +
+          (st.asistencia.puntual.selected ? 1 : 0) +
+          (st.asistencia.justifica.selected ? 1 : 0);
+        if (attCount >= 2) filled++;
+        // VI. Conducta
+        if (String(st.conductaNota).trim() !== '') filled++;
+        // VII. Barreras y apoyos
+        if (st.barreras.trim() || st.apoyos.trim()) filled++;
+        // VIII. Recomendaciones
+        if (st.recomendaciones.trim()) filled++;
+
+        return Math.round((filled / total) * 100);
+      }
+
+      function isConductAlert(st) {
+        if (String(st.conductaNota).trim() === '') return false;
+        const num = Number(st.conductaNota);
+        return !Number.isNaN(num) && num < 11;
+      }
+
+      /* =========================================================================
+       * 5. UTILIDADES DE INTERFAZ (TOAST, MODALES, ESCAPE HTML)
+       * ========================================================================= */
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-emerald-700 text-white border-emerald-800',
+          error: 'bg-red-700 text-white border-red-800',
+          warning: 'bg-amber-600 text-white border-amber-700',
+          info: 'bg-slate-800 text-white border-slate-900'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      let autosaveTimer = null;
+      function flashAutosaveBadge() {
+        const badge = document.getElementById('autosave-badge');
+        if (!badge) return;
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Guardando...';
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => {
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Guardado';
+        }, 500);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function requestConfirm(title, message, okLabel, callback) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        document.getElementById('btn-confirm-ok').textContent = okLabel || 'Confirmar';
+        pendingConfirmCallback = callback;
+        openModal('modal-confirm');
+      }
+
+      function toggleSidebar(forceOpen) {
+        const sidebar = document.getElementById('sidebar-panel');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const isOpen = !sidebar.classList.contains('-translate-x-full');
+        const shouldOpen = forceOpen !== undefined ? forceOpen : !isOpen;
+        if (shouldOpen) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+
+      /* =========================================================================
+       * 6. RENDERIZADO DE LA LISTA DE ESTUDIANTES
+       * ========================================================================= */
+      function renderStudentList() {
+        const listEl = document.getElementById('student-list');
+        const statsEl = document.getElementById('roster-stats');
+
+        const total = state.students.length;
+        const completedCount = state.students.filter((s) => computeStudentProgress(s) >= 85).length;
+        statsEl.textContent = `${total} estudiante${total === 1 ? '' : 's'} · ${completedCount} completos`;
+
+        // Filtrado
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.students.filter((st) => {
+          const matchesQuery = !q ||
+            st.nombres.toLowerCase().includes(q) ||
+            st.grado.toLowerCase().includes(q);
+          if (!matchesQuery) return false;
+          if (state.filter === 'incomplete') return computeStudentProgress(st) < 100;
+          if (state.filter === 'alert') return isConductAlert(st);
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-center py-8 px-3 text-xs text-slate-400">
+              No se encontraron estudiantes con el filtro actual.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((st) => {
+          const realIndex = state.students.findIndex((item) => item.id === st.id) + 1;
+          const progress = computeStudentProgress(st);
+          const isActive = st.id === state.activeStudentId;
+          const alert = isConductAlert(st);
+
+          return `
+            <button type="button" data-select-student="${st.id}"
+              class="w-full text-left p-3 rounded-xl border transition group ${
+                isActive
+                  ? 'bg-blue-50/90 border-blue-400 shadow-sm'
+                  : 'bg-white hover:bg-slate-50 border-slate-200'
+              }">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-bold ${isActive ? 'text-blue-700' : 'text-slate-400'}">#${realIndex}</span>
+                    <p class="text-xs font-bold text-slate-900 truncate">
+                      ${escapeHtml(st.nombres || 'Estudiante sin nombre')}
+                    </p>
+                  </div>
+                  <p class="text-[11px] text-slate-500 truncate mt-0.5">
+                    ${escapeHtml(st.grado || 'Grado sin indicar')}${st.edad ? ' · ' + escapeHtml(st.edad) : ''}
+                  </p>
+                </div>
+                ${alert ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">&lt;11</span>' : ''}
+              </div>
+              <div class="mt-2 flex items-center gap-2">
+                <div class="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full rounded-full transition-all ${
+                    progress === 100 ? 'bg-emerald-500' : progress >= 50 ? 'bg-blue-500' : 'bg-amber-400'
+                  }" style="width: ${progress}%"></div>
+                </div>
+                <span class="text-[10px] font-semibold text-slate-500 w-7 text-right">${progress}%</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        // Eventos de selección
+        listEl.querySelectorAll('[data-select-student]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeStudentId = btn.getAttribute('data-select-student');
+            saveState();
+            renderAll();
+            if (window.innerWidth < 1024) toggleSidebar(false);
+          });
+        });
+      }
+
+      /* =========================================================================
+       * 7. RENDERIZADO DEL FORMULARIO ACTIVO
+       * ========================================================================= */
+      function renderEditor() {
+        const emptyEl = document.getElementById('empty-state');
+        const editorEl = document.getElementById('editor-view');
+        const previewEl = document.getElementById('preview-view');
+        const st = getActiveStudent();
+
+        if (!st) {
+          emptyEl.classList.remove('hidden');
+          editorEl.classList.add('hidden');
+          previewEl.classList.add('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        if (state.viewMode === 'preview') {
+          editorEl.classList.add('hidden');
+          previewEl.classList.remove('hidden');
+          renderOfficialPreview(st);
+          return;
+        } else {
+          editorEl.classList.remove('hidden');
+          previewEl.classList.add('hidden');
+        }
+
+        const idx = state.students.findIndex((s) => s.id === st.id);
+        const progress = computeStudentProgress(st);
+
+        // Cabecera
+        document.getElementById('student-index-badge').textContent = `Estudiante #${idx + 1} de ${state.students.length}`;
+        document.getElementById('student-progress-pill').textContent = `${progress}% completado`;
+        document.getElementById('active-student-title').textContent = st.nombres || 'Estudiante sin nombre';
+        document.getElementById('editor-year-label').textContent = state.config.year || '2026';
+
+        document.getElementById('btn-prev-student').disabled = idx <= 0;
+        document.getElementById('btn-next-student').disabled = idx >= state.students.length - 1;
+
+        // Sección I
+        document.getElementById('f-nombre').value = st.nombres;
+        document.getElementById('f-edad').value = st.edad;
+        document.getElementById('f-grado-select').value = st.gradoBase || parseGradeString(st.grado).gradoBase;
+        const secSelect = document.getElementById('f-seccion');
+        const normalizedSec = normalizeSectionValue(st.seccion);
+        // Asegurar que si existiera una sección personalizada previa siga visible
+        if (normalizedSec && ![...secSelect.options].some((o) => o.value === normalizedSec)) {
+          const opt = document.createElement('option');
+          opt.value = normalizedSec;
+          opt.textContent = normalizedSec;
+          secSelect.appendChild(opt);
+        }
+        secSelect.value = normalizedSec;
+        document.getElementById('f-hermanos').value = st.hermanos;
+        document.getElementById('f-contacto').value = st.contactoPPFF;
+
+        // Sección II: Estudiante y Familia
+        renderFamilySection(st);
+
+        // Sección III
+        document.getElementById('f-fortalezas').value = st.fortalezas;
+        document.getElementById('f-debilidades').value = st.debilidades;
+        document.getElementById('f-relacion').value = st.relacion;
+
+        // Sección IV: Áreas
+        const badgeLevel = document.getElementById('areas-level-badge');
+        if (badgeLevel) {
+          const lvl = st.nivel || getLevelFromGrade(st.gradoBase || st.grado);
+          badgeLevel.textContent = `Áreas: ${LEVEL_LABELS[lvl] || 'Primaria'}`;
+        }
+        renderAreasSection(st);
+
+        // Sección V: Asistencia
+        renderAttendanceSection(st);
+
+        // Sección VI: Conducta
+        document.getElementById('f-conducta-nota').value = st.conductaNota;
+        document.getElementById('f-conducta-desc').value = st.conductaDesc;
+        updateConductAlerts(st);
+
+        // Sección VII y VIII
+        document.getElementById('f-barreras').value = st.barreras;
+        document.getElementById('f-apoyos').value = st.apoyos;
+        document.getElementById('f-recomendaciones').value = st.recomendaciones;
+
+        // Firmas visibles en tarjeta
+        document.getElementById('card-teacher-name').textContent = state.config.teacherName || '(Configurar en "Datos y Firmas")';
+        document.getElementById('card-director-name').textContent = state.config.directorName || DEFAULT_DIRECTOR_NAME;
+
+        const cardTeacherSig = document.getElementById('card-teacher-sig');
+        if (state.config.teacherSignature) {
+          cardTeacherSig.src = state.config.teacherSignature;
+          cardTeacherSig.classList.remove('hidden');
+        } else {
+          cardTeacherSig.src = '';
+          cardTeacherSig.classList.add('hidden');
+        }
+
+        const cardDirectorSig = document.getElementById('card-director-sig');
+        if (state.config.directorSignature) {
+          cardDirectorSig.src = state.config.directorSignature;
+          cardDirectorSig.classList.remove('hidden');
+        } else {
+          cardDirectorSig.src = '';
+          cardDirectorSig.classList.add('hidden');
+        }
+      }
+
+      function renderFamilySection(st) {
+        const container = document.getElementById('family-items-container');
+        container.innerHTML = FAMILY_ITEMS.map((item) => {
+          const record = st.familia[item.id];
+          return `
+            <div class="p-4 sm:p-5 space-y-3">
+              <div>
+                <p class="text-xs sm:text-sm font-bold text-slate-800">
+                  ${escapeHtml(item.label)}
+                  <span class="font-normal italic text-slate-500 text-xs">${escapeHtml(item.hint)}</span>
+                </p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                ${item.options.map((opt) => {
+                  const selected = item.multi
+                    ? record.selected.includes(opt)
+                    : record.selected === opt;
+                  return `
+                    <button type="button"
+                      data-fam-item="${item.id}"
+                      data-fam-opt="${escapeHtml(opt)}"
+                      data-fam-multi="${item.multi ? '1' : '0'}"
+                      class="p-3 rounded-xl border text-left text-xs font-medium flex items-start gap-2.5 transition ${
+                        selected
+                          ? 'bg-blue-50 border-blue-500 text-blue-900 ring-1 ring-blue-400'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                      }">
+                      <span class="mt-0.5 w-4 h-4 shrink-0 ${item.multi ? 'rounded' : 'rounded-full'} border flex items-center justify-center ${
+                        selected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 bg-white'
+                      }">
+                        ${selected ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                      </span>
+                      <span>${escapeHtml(opt)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div>
+                <input type="text"
+                  data-fam-obs="${item.id}"
+                  value="${escapeHtml(record.obs)}"
+                  placeholder="Observaciones (opcional)..."
+                  class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 text-xs outline-none transition" />
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Eventos selección
+        container.querySelectorAll('[data-fam-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const itemId = btn.getAttribute('data-fam-item');
+            const opt = btn.getAttribute('data-fam-opt');
+            const isMulti = btn.getAttribute('data-fam-multi') === '1';
+            const rec = st.familia[itemId];
+
+            if (isMulti) {
+              if (rec.selected.includes(opt)) {
+                rec.selected = rec.selected.filter((x) => x !== opt);
+              } else {
+                rec.selected.push(opt);
+              }
+            } else {
+              rec.selected = rec.selected === opt ? '' : opt;
+            }
+            saveState();
+            renderFamilySection(st);
+            renderStudentList();
+            updateHeaderProgress(st);
+          });
+        });
+
+        // Eventos observaciones
+        container.querySelectorAll('[data-fam-obs]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const itemId = input.getAttribute('data-fam-obs');
+            st.familia[itemId].obs = e.target.value;
+            saveState();
+          });
+        });
+      }
+
+      function renderAreasSection(st) {
+        const container = document.getElementById('areas-container');
+        const lvl = st.nivel || getLevelFromGrade(st.gradoBase || st.grado);
+        const officialCount = (AREAS_BY_LEVEL[lvl] || AREAS_BY_LEVEL.primaria).length;
+        container.innerHTML = st.areas.map((area, index) => {
+          const isCustom = index >= officialCount;
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                  <input type="text" data-area-name="${index}" value="${escapeHtml(area.nombre)}"
+                    class="font-bold text-xs sm:text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white px-1 py-0.5 rounded outline-none w-full max-w-[240px]" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="text-[11px] font-semibold text-slate-500">Calif.:</label>
+                  <input type="text" data-area-grade="${index}" value="${escapeHtml(area.calificacion)}"
+                    placeholder="AD/A/B/C o 0-20"
+                    class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:border-blue-500 text-xs font-bold text-center outline-none" />
+                  ${isCustom ? `
+                    <button type="button" data-remove-area="${index}" title="Quitar área"
+                      class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+              <textarea rows="2" data-area-desc="${index}"
+                placeholder="${area.nombre === 'Comunicación' ? 'Descripción de logros obtenidos (especificar nivel de comprensión lectora, dificultades y avances)...' : 'Descripción de los logros obtenidos, avances y dificultades...'}"
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-xs sm:text-sm outline-none transition">${escapeHtml(area.descripcion)}</textarea>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-area-name]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            st.areas[Number(input.getAttribute('data-area-name'))].nombre = e.target.value;
+            saveState();
+          });
+        });
+
+        container.querySelectorAll('[data-area-grade]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            st.areas[Number(input.getAttribute('data-area-grade'))].calificacion = e.target.value;
+            saveState();
+            renderStudentList();
+            updateHeaderProgress(st);
+          });
+        });
+
+        container.querySelectorAll('[data-area-desc]').forEach((ta) => {
+          ta.addEventListener('input', (e) => {
+            st.areas[Number(ta.getAttribute('data-area-desc'))].descripcion = e.target.value;
+            saveState();
+            renderStudentList();
+            updateHeaderProgress(st);
+          });
+        });
+
+        container.querySelectorAll('[data-remove-area]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-remove-area'));
+            st.areas.splice(idx, 1);
+            saveState();
+            renderAreasSection(st);
+          });
+        });
+      }
+
+      function renderAttendanceSection(st) {
+        const container = document.getElementById('attendance-items-container');
+        container.innerHTML = ATTENDANCE_ITEMS.map((item) => {
+          const rec = st.asistencia[item.id];
+          return `
+            <div class="p-4 sm:p-5 space-y-3">
+              <p class="text-xs sm:text-sm font-bold text-slate-800">${escapeHtml(item.label)}</p>
+              <div class="grid grid-cols-3 gap-2">
+                ${ATTENDANCE_OPTIONS.map((opt) => {
+                  const selected = rec.selected === opt;
+                  return `
+                    <button type="button" data-att-item="${item.id}" data-att-opt="${opt}"
+                      class="py-2.5 px-3 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                        selected
+                          ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                      }">
+                      ${selected ? '<span>✓</span>' : ''}
+                      <span>${opt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <input type="text" data-att-desc="${item.id}" value="${escapeHtml(rec.desc)}"
+                placeholder="Describa brevemente (especialmente si hay inasistencias recurrentes)..."
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 text-xs outline-none transition" />
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-att-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-att-item');
+            const opt = btn.getAttribute('data-att-opt');
+            st.asistencia[id].selected = st.asistencia[id].selected === opt ? '' : opt;
+            saveState();
+            renderAttendanceSection(st);
+            renderStudentList();
+            updateHeaderProgress(st);
+          });
+        });
+
+        container.querySelectorAll('[data-att-desc]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const id = input.getAttribute('data-att-desc');
+            st.asistencia[id].desc = e.target.value;
+            saveState();
+          });
+        });
+      }
+
+      function updateConductAlerts(st) {
+        const alert = isConductAlert(st);
+        const box = document.getElementById('conduct-alert-box');
+        const pill = document.getElementById('student-conduct-pill');
+        box.classList.toggle('hidden', !alert);
+        pill.classList.toggle('hidden', !alert);
+      }
+
+      function updateHeaderProgress(st) {
+        const progress = computeStudentProgress(st);
+        document.getElementById('student-progress-pill').textContent = `${progress}% completado`;
+      }
+
+      /* =========================================================================
+       * 8. RENDERIZADO DE VISTA PREVIA OFICIAL (EXACTO A LAS IMÁGENES)
+       * ========================================================================= */
+      function formatAreaCombined(area) {
+        const grade = (area.calificacion || '').trim();
+        const desc = (area.descripcion || '').trim();
+        if (grade && desc) return `Calif.: ${grade} — ${desc}`;
+        if (grade) return `Calif.: ${grade}`;
+        return desc;
+      }
+
+      function renderOfficialPreview(st) {
+        const container = document.getElementById('official-preview-container');
+        const yearStr = (state.config.year || '2026').trim();
+        const ieHeader = state.config.ieName
+          ? `<div style="text-align:center;font-size:10.5px;margin-bottom:4px;color:#333;">${escapeHtml(state.config.ieName)}</div>`
+          : '';
+
+        const contactRow = (state.config.showContactInPdf && st.contactoPPFF.trim())
+          ? `<tr>
+               <td class="doc-label-cell" style="width:38%;">• CONTACTO DE PP. FF.:</td>
+               <td>${escapeHtml(st.contactoPPFF)}</td>
+             </tr>`
+          : '';
+
+        const familyRowsHtml = FAMILY_ITEMS.map((item) => {
+          const rec = st.familia[item.id];
+          const optionCells = item.options.map((opt) => {
+            const isSel = item.multi ? rec.selected.includes(opt) : rec.selected === opt;
+            return `<td class="${isSel ? 'doc-selected-cell' : ''}" style="width:17%;">
+              ${isSel ? '<strong>[X]</strong> ' : ''}${escapeHtml(opt)}
+            </td>`;
+          }).join('');
+          return `
+            <tr>
+              <td style="width:26%;">${escapeHtml(item.label)} <em>${escapeHtml(item.hint)}</em></td>
+              ${optionCells}
+              <td style="width:23%;">${escapeHtml(rec.obs)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const areasRowsHtml = st.areas.map((a) => `
+          <tr>
+            <td style="width:28%;">${escapeHtml(a.nombre)}</td>
+            <td>${escapeHtml(formatAreaCombined(a))}</td>
+          </tr>
+        `).join('');
+
+        const attendanceRowsHtml = ATTENDANCE_ITEMS.map((item) => {
+          const rec = st.asistencia[item.id];
+          return `
+            <tr>
+              <td style="width:28%;">${escapeHtml(item.label)}</td>
+              ${ATTENDANCE_OPTIONS.map((opt) => `
+                <td style="text-align:center;vertical-align:middle;font-weight:700;width:13%;">
+                  ${rec.selected === opt ? 'X' : ''}
+                </td>
+              `).join('')}
+              <td style="width:33%;">${escapeHtml(rec.desc)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const placeDateHtml = state.config.placeDate
+          ? `<div style="text-align:right;margin-top:16px;font-size:11.5px;">${escapeHtml(state.config.placeDate)}</div>`
+          : '';
+
+        container.innerHTML = `
+          <!-- HOJA 1 -->
+          <div class="doc-sheet">
+            ${ieHeader}
+            <div style="text-align:center;font-weight:700;font-size:13px;line-height:1.4;margin-bottom:12px;">
+              <div>ANEXO N° 3</div>
+              <div>FICHA DE TRAYECTORIA EDUCATIVA DEL ESTUDIANTE</div>
+              <div>AÑO ${escapeHtml(yearStr)}</div>
+            </div>
+
+            <p style="margin-bottom:10px;">
+              La presente ficha consigna información sobre tu estudiante respecto de su trayectoria en el año anterior.
+            </p>
+
+            <div style="font-weight:700;margin:8px 0 4px 14px;">I. &nbsp;&nbsp;&nbsp; DATOS GENERALES</div>
+            <table class="doc-table">
+              <tbody>
+                <tr>
+                  <td class="doc-label-cell" style="width:38%;">• NOMBRES Y APELLIDOS:</td>
+                  <td>${escapeHtml(st.nombres)}</td>
+                </tr>
+                <tr>
+            <div style="font-weight:700;margin:10px 0 4px 14px;">VII. &nbsp;&nbsp;&nbsp; BARRERAS Y APOYOS EDUCATIVOS</div>
+            <div>Barrera educativa que enfrenta el estudiante <em>(describir)</em></div>
+            <div class="doc-box" style="min-height:36px;">${escapeHtml(st.barreras)}</div>
+
+            <div>Apoyo educativo que requiere el estudiante <em>(describir)</em></div>
+            <div class="doc-box" style="min-height:36px;">${escapeHtml(st.apoyos)}</div>
+
+            <div style="font-weight:700;margin:10px 0 4px 14px;">VIII. &nbsp;&nbsp;&nbsp; RECOMENDACIONES PARA EL NUEVO GRADO</div>
+            <div class="doc-box" style="min-height:42px;">${escapeHtml(st.recomendaciones)}</div>
+
+            ${placeDateHtml}
+
+            <!-- BLOQUE DE FIRMAS (evita salto de página) -->
+            <div class="doc-signatures" style="display:flex;justify-content:space-around;gap:28px;margin-top:16px;padding-top:4px;align-items:flex-end;page-break-inside:avoid;break-inside:avoid;">
+              <div style="flex:1;max-width:250px;text-align:center;">
+                <div style="height:44px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;">
+                  ${state.config.teacherSignature ? `<img src="${state.config.teacherSignature}" alt="Firma Docente" style="max-height:42px;max-width:175px;object-fit:contain;" />` : ''}
+                </div>
+                <div style="border-top:1px solid #000000;padding-top:4px;font-weight:700;font-size:10.5px;">
+                  FIRMA DEL DOCENTE / TUTOR(A)
+                </div>
+                ${state.config.teacherName ? `<div style="font-size:10px;margin-top:2px;">${escapeHtml(state.config.teacherName)}</div>` : ''}
+              </div>
+              <div style="flex:1;max-width:250px;text-align:center;">
+                <div style="height:44px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;">
+                  ${state.config.directorSignature ? `<img src="${state.config.directorSignature}" alt="Firma Director" style="max-height:42px;max-width:175px;object-fit:contain;" />` : ''}
+                </div>
+                <div style="border-top:1px solid #000000;padding-top:4px;font-weight:700;font-size:10.5px;">
+                  FIRMA DEL DIRECTOR(A) DE LA I.E.
+                </div>
+                ${state.config.directorName ? `<div style="font-size:10px;margin-top:2px;">${escapeHtml(state.config.directorName)}</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* =========================================================================
+       * 9. MOTOR DE EXPORTACIÓN A PDF VECTORIAL (jsPDF + jsPDF-AutoTable)
+       *    Replica fielmente la Hoja 1, Hoja 2 y las Firmas del Profesor y Director
+       *    con autoajuste progresivo para que las firmas nunca salten a una Hoja 3
+       * ========================================================================= */
+      function sanitizePdfText(str) {
+        // Reemplaza caracteres fuera de WinAnsiEncoding para evitar símbolos extraños en Helvetica
+        return String(str || '')
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/\u2026/g, '...')
+          .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '');
+      }
+
+      function drawLabeledBox(doc, labelMain, labelItalic, content, y, marginX, usableW, minH, opts = {}) {
+        const labelSize = opts.labelSize || 8.5;
+        const bodySize = opts.bodySize || 8;
+        const cellPad = opts.cellPad !== undefined ? opts.cellPad : 1.8;
+        const boxGap = opts.boxGap !== undefined ? opts.boxGap : 3.8;
+        const bottomMargin = opts.bottomMargin !== undefined ? opts.bottomMargin : 7;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(labelSize);
+        doc.setTextColor(0, 0, 0);
+        const mainClean = sanitizePdfText(labelMain);
+        doc.text(mainClean, marginX, y);
+
+        if (labelItalic) {
+          const w = doc.getTextWidth(mainClean + ' ');
+          doc.setFont('helvetica', 'italic');
+          doc.text(sanitizePdfText(labelItalic), marginX + w, y);
+          doc.setFont('helvetica', 'normal');
+        }
+
+        doc.autoTable({
+          startY: y + 1.5,
+          margin: { left: marginX, right: marginX, bottom: bottomMargin },
+          tableWidth: usableW,
+          body: [[sanitizePdfText(content || ' ')]],
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: bodySize,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: cellPad,
+            minCellHeight: minH,
+            valign: 'top',
+            overflow: 'linebreak'
+          }
+        });
+
+        return doc.lastAutoTable.finalY + boxGap;
+      }
+
+      // Perfiles de densidad progresiva para encajar Hoja 1 en exactamente 1 página A4
+      const SHEET1_PRESETS = [
+        { marginX: 13, topY: 12, bottomMargin: 7, titleSize: 9.2, bodySize: 8.2, famSize: 7.8, cellPad: 1.6, secGap: 5.2, boxGap: 4.2, boxMinH: 15 },
+        { marginX: 12, topY: 10, bottomMargin: 6.5, titleSize: 8.6, bodySize: 7.6, famSize: 7.3, cellPad: 1.3, secGap: 4, boxGap: 3.2, boxMinH: 12 },
+        { marginX: 11, topY: 8.5, bottomMargin: 6, titleSize: 8, bodySize: 7, famSize: 6.8, cellPad: 1, secGap: 3, boxGap: 2.4, boxMinH: 9.5 }
+      ];
+
+      // Perfiles de densidad progresiva para encajar Hoja 2 + Firmas en exactamente 1 página A4
+      const SHEET2_PRESETS = [
+        { marginX: 13, topY: 11, bottomMargin: 7, titleSize: 9, labelSize: 8.4, headSize: 8, bodySize: 7.8, cellPad: 1.45, secGap: 4.5, boxGap: 3.4, condMinH: 8.5, barMinH: 10, recMinH: 11.5, sigSpace: 14, sigH: 12, sigW: 40 },
+        { marginX: 12, topY: 9.5, bottomMargin: 6.5, titleSize: 8.4, labelSize: 7.8, headSize: 7.5, bodySize: 7.3, cellPad: 1.15, secGap: 3.4, boxGap: 2.6, condMinH: 7, barMinH: 8, recMinH: 9.5, sigSpace: 12, sigH: 10.5, sigW: 36 },
+        { marginX: 11, topY: 8.2, bottomMargin: 6, titleSize: 7.9, labelSize: 7.3, headSize: 7, bodySize: 6.8, cellPad: 0.9, secGap: 2.6, boxGap: 2, condMinH: 6, barMinH: 6.8, recMinH: 8, sigSpace: 10.5, sigH: 9, sigW: 33 },
+        { marginX: 10, topY: 7.5, bottomMargin: 5.5, titleSize: 7.4, labelSize: 6.9, headSize: 6.5, bodySize: 6.2, cellPad: 0.72, secGap: 2, boxGap: 1.6, condMinH: 5.2, barMinH: 5.8, recMinH: 6.8, sigSpace: 9.5, sigH: 8, sigW: 30 }
+      ];
+
+      function drawSheet1Content(doc, st, p) {
+        const marginX = p.marginX;
+        const pageW = doc.internal.pageSize.getWidth();
+        const usableW = pageW - marginX * 2;
+        let y = p.topY;
+
+        if (state.config.ieName.trim()) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.2);
+          doc.setTextColor(60, 60, 60);
+          doc.text(sanitizePdfText(state.config.ieName.trim()), pageW / 2, y, { align: 'center' });
+          y += 4.5;
+        }
+
+        doc.setTextColor(0, 0, 0);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text('ANEXO N° 3', pageW / 2, y, { align: 'center' });
+        y += 4.4;
+        doc.text('FICHA DE TRAYECTORIA EDUCATIVA DEL ESTUDIANTE', pageW / 2, y, { align: 'center' });
+        y += 4.4;
+        const yearVal = sanitizePdfText((state.config.year || '2026').trim());
+        doc.text(`AÑO ${yearVal}`, pageW / 2, y, { align: 'center' });
+        y += 6;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(p.bodySize + 0.3);
+        doc.text(
+          'La presente ficha consigna información sobre tu estudiante respecto de su trayectoria en el año anterior.',
+          marginX,
+          y
+        );
+        y += 5.5;
+
+        // I. DATOS GENERALES
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('I.     DATOS GENERALES', marginX + 4, y);
+        y += 2;
+
+        const datosBody = [
+          ['    NOMBRES Y APELLIDOS:', sanitizePdfText(st.nombres)],
+          ['    EDAD:', sanitizePdfText(st.edad)],
+          ['    GRADO CURSADO:', sanitizePdfText(st.grado)],
+          ['    NÚMERO DE HERMANOS Y LUGAR QUE OCUPA:', sanitizePdfText(st.hermanos)]
+        ];
+        if (state.config.showContactInPdf && st.contactoPPFF.trim()) {
+          datosBody.push(['    CONTACTO DE PP. FF.:', sanitizePdfText(st.contactoPPFF)]);
+        }
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: marginX, right: marginX, bottom: p.bottomMargin },
+          tableWidth: usableW,
+          body: datosBody,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: p.bodySize,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: { top: p.cellPad, right: 2.2, bottom: p.cellPad, left: 2.2 },
+            valign: 'middle'
+          },
+          columnStyles: {
+            0: { cellWidth: 68, fillColor: [234, 234, 234], fontStyle: 'bold' },
+            1: { cellWidth: usableW - 68, fillColor: [255, 255, 255] }
+          },
+          didDrawCell: (data) => {
+            if (data.section === 'body' && data.column.index === 0) {
+              const cx = data.cell.x + 3.2;
+              const cy = data.cell.y + data.cell.height / 2;
+              doc.setFillColor(0, 0, 0);
+              if (data.row.index === 3) {
+                doc.triangle(cx, cy - 1.1, cx - 1.1, cy + 0.9, cx + 1.1, cy + 0.9, 'F');
+              } else {
+                doc.circle(cx, cy, 0.85, 'F');
+              }
+            }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + p.secGap;
+
+        // II. ESTUDIANTE Y FAMILIA
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('II.    ESTUDIANTE Y FAMILIA', marginX + 4, y);
+        y += 2;
+
+        const familyHead = [[
+          { content: 'ÍTEMS', styles: { halign: 'center' } },
+          { content: 'Alternativas', colSpan: 3, styles: { halign: 'center' } },
+          { content: 'Observaciones', styles: { halign: 'center' } }
+        ]];
+
+        const familyBody = FAMILY_ITEMS.map((item) => {
+          const rec = st.familia[item.id];
+          const cells = [
+            { content: sanitizePdfText(`${item.label} ${item.hint}`) }
+          ];
+          item.options.forEach((opt) => {
+            const isSel = item.multi ? rec.selected.includes(opt) : rec.selected === opt;
+            cells.push({
+              content: sanitizePdfText(isSel ? `[X] ${opt}` : opt),
+              styles: isSel
+                ? { fillColor: [224, 236, 252], fontStyle: 'bold' }
+                : { fillColor: [255, 255, 255], fontStyle: 'normal' }
+            });
+          });
+          cells.push({ content: sanitizePdfText(rec.obs) });
+          return cells;
+        });
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: marginX, right: marginX, bottom: p.bottomMargin },
+          tableWidth: usableW,
+          head: familyHead,
+          body: familyBody,
+          theme: 'grid',
+          headStyles: {
+            fillColor: [234, 234, 234],
+            textColor: [0, 0, 0],
+            fontStyle: 'bold',
+            fontSize: p.bodySize,
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad
+          },
+          styles: {
+            font: 'helvetica',
+            fontSize: p.famSize,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad,
+            valign: 'top',
+            overflow: 'linebreak'
+          },
+          columnStyles: {
+            0: { cellWidth: usableW * 0.255 },
+            1: { cellWidth: usableW * 0.175 },
+            2: { cellWidth: usableW * 0.175 },
+            3: { cellWidth: usableW * 0.175 },
+            4: { cellWidth: usableW * 0.22 }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + p.secGap;
+
+        // III. ESTUDIANTE
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('III.   ESTUDIANTE', marginX + 4, y);
+        y += 4.2;
+
+        const boxOpts = {
+          labelSize: p.bodySize + 0.3,
+          bodySize: p.bodySize,
+          cellPad: p.cellPad,
+          boxGap: p.boxGap,
+          bottomMargin: p.bottomMargin
+        };
+
+        y = drawLabeledBox(
+          doc,
+          'Fortalezas, cualidades o intereses destacados durante el año escolar',
+          '',
+          st.fortalezas,
+          y,
+          marginX,
+          usableW,
+          p.boxMinH,
+          boxOpts
+        );
+
+        y = drawLabeledBox(
+          doc,
+          'Debilidades, limitaciones, o necesidades (emocionales, físicas u otras) identificadas en el estudiante',
+          '',
+          st.debilidades,
+          y,
+          marginX,
+          usableW,
+          p.boxMinH,
+          boxOpts
+        );
+
+        y = drawLabeledBox(
+          doc,
+          'Descripción de la relación del estudiante con sus compañeros en el aula, los recreos, y otras actividades.',
+          '',
+          st.relacion,
+          y,
+          marginX,
+          usableW,
+          p.boxMinH,
+          boxOpts
+        );
+
+        return y;
+      }
+
+      function drawSheet2Content(doc, st, p, isFinalAttempt) {
+        const marginX = p.marginX;
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const usableW = pageW - marginX * 2;
+        let y = p.topY;
+
+        // IV. ESTUDIANTE Y APRENDIZAJE
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('IV.    ESTUDIANTE Y APRENDIZAJE', marginX + 4, y);
+        y += 3.8;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(p.labelSize);
+        doc.text('Avance del estudiante en sus aprendizajes', marginX + 4, y);
+        y += 1.8;
+
+        const areasBody = st.areas.map((a) => [
+          sanitizePdfText(a.nombre),
+          sanitizePdfText(formatAreaCombined(a))
+        ]);
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: marginX, right: marginX, bottom: p.bottomMargin },
+          tableWidth: usableW,
+          head: [['Áreas', 'Calificación y descripción de los logros obtenidos']],
+          body: areasBody,
+          theme: 'grid',
+          headStyles: {
+            fillColor: [234, 234, 234],
+            textColor: [0, 0, 0],
+            fontStyle: 'bold',
+            fontSize: p.headSize,
+            halign: 'center',
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad
+          },
+          styles: {
+            font: 'helvetica',
+            fontSize: p.bodySize,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad,
+            valign: 'top',
+            overflow: 'linebreak'
+          },
+          columnStyles: {
+            0: { cellWidth: 46 },
+            1: { cellWidth: usableW - 46 }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + p.secGap;
+
+        // V. REPORTE DE ASISTENCIA Y PUNTUALIDAD
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('V.     REPORTE DE ASISTENCIA Y PUNTUALIDAD', marginX + 4, y);
+        y += 1.8;
+
+        const attHead = [
+          [
+            { content: 'ÍTEMS', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+            { content: 'Alternativas', colSpan: 3, styles: { halign: 'center' } },
+            { content: 'Describa brevemente', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } }
+          ],
+          [
+            { content: 'Siempre', styles: { halign: 'center' } },
+            { content: 'Ocasionalmente', styles: { halign: 'center' } },
+            { content: 'Casi Nunca', styles: { halign: 'center' } }
+          ]
+        ];
+
+        const attBody = ATTENDANCE_ITEMS.map((item) => {
+          const rec = st.asistencia[item.id];
+          return [
+            sanitizePdfText(item.label),
+            rec.selected === 'Siempre' ? 'X' : '',
+            rec.selected === 'Ocasionalmente' ? 'X' : '',
+            rec.selected === 'Casi Nunca' ? 'X' : '',
+            sanitizePdfText(rec.desc)
+          ];
+        });
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: marginX, right: marginX, bottom: p.bottomMargin },
+          tableWidth: usableW,
+          head: attHead,
+          body: attBody,
+          theme: 'grid',
+          headStyles: {
+            fillColor: [234, 234, 234],
+            textColor: [0, 0, 0],
+            fontStyle: 'bold',
+            fontSize: p.headSize - 0.2,
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: Math.max(0.7, p.cellPad - 0.15)
+          },
+          styles: {
+            font: 'helvetica',
+            fontSize: p.bodySize,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad,
+            valign: 'middle'
+          },
+          columnStyles: {
+            0: { cellWidth: 50, valign: 'top' },
+            1: { cellWidth: 20, halign: 'center', fontStyle: 'bold', fontSize: p.bodySize + 1 },
+            2: { cellWidth: 26, halign: 'center', fontStyle: 'bold', fontSize: p.bodySize + 1 },
+            3: { cellWidth: 20, halign: 'center', fontStyle: 'bold', fontSize: p.bodySize + 1 },
+            4: { cellWidth: usableW - 116, valign: 'top' }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + p.secGap;
+
+        // VI. NOTA DE CONDUCTA
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('VI.    NOTA DE CONDUCTA', marginX + 4, y);
+        y += 1.8;
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: marginX, right: marginX, bottom: p.bottomMargin },
+          tableWidth: usableW,
+          head: [['Nota obtenida', 'Descripción']],
+          body: [[
+            sanitizePdfText(st.conductaNota),
+            sanitizePdfText(st.conductaDesc)
+          ]],
+          theme: 'grid',
+          headStyles: {
+            fillColor: [234, 234, 234],
+            textColor: [0, 0, 0],
+            fontStyle: 'bold',
+            fontSize: p.headSize,
+            halign: 'center',
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad
+          },
+          styles: {
+            font: 'helvetica',
+            fontSize: p.bodySize + 0.2,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad,
+            minCellHeight: p.condMinH,
+            valign: 'middle'
+          },
+          columnStyles: {
+            0: { cellWidth: 34, halign: 'center', fontStyle: 'bold', fontSize: p.bodySize + 1.5 },
+            1: { cellWidth: usableW - 34, valign: 'top' }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + p.secGap;
+
+        // VII. BARRERAS Y APOYOS EDUCATIVOS
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('VII.   BARRERAS Y APOYOS EDUCATIVOS', marginX + 4, y);
+        y += 4;
+
+        const boxOpts = {
+          labelSize: p.labelSize,
+          bodySize: p.bodySize,
+          cellPad: p.cellPad,
+          boxGap: p.boxGap,
+          bottomMargin: p.bottomMargin
+        };
+
+        y = drawLabeledBox(
+          doc,
+          'Barrera educativa que enfrenta el estudiante',
+          '(describir)',
+          st.barreras,
+          y,
+          marginX,
+          usableW,
+          p.barMinH,
+          boxOpts
+        );
+
+        y = drawLabeledBox(
+          doc,
+          'Apoyo educativo que requiere el estudiante',
+          '(describir)',
+          st.apoyos,
+          y,
+          marginX,
+          usableW,
+          p.barMinH,
+          boxOpts
+        );
+
+        // VIII. RECOMENDACIONES PARA EL NUEVO GRADO
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(p.titleSize);
+        doc.text('VIII.  RECOMENDACIONES PARA EL NUEVO GRADO', marginX + 4, y);
+        y += 1.8;
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: marginX, right: marginX, bottom: p.bottomMargin },
+          tableWidth: usableW,
+          body: [[sanitizePdfText(st.recomendaciones || ' ')]],
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: p.bodySize,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0],
+            lineWidth: 0.25,
+            cellPadding: p.cellPad,
+            minCellHeight: p.recMinH,
+            valign: 'top',
+            overflow: 'linebreak'
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + 3.5;
+
+        // Cálculo del espacio necesario para Lugar/Fecha + Firmas en la misma hoja
+        const hasPlaceDate = Boolean(state.config.placeDate && state.config.placeDate.trim());
+        const placeDateH = hasPlaceDate ? 4 : 0;
+        const labelsBelowLine = 7.6;
+        const maxBottomY = pageH - p.bottomMargin;
+        const neededWithPreset = placeDateH + p.sigSpace + labelsBelowLine;
+
+        // Si en un intento no final no cabe, indicamos que pruebe un perfil más compacto
+        if (!isFinalAttempt && y + neededWithPreset > maxBottomY) {
+          return { fits: false, finalY: y + neededWithPreset };
+        }
+
+        // En el intento final, ajustamos el espacio vertical de las firmas para mantenerlas en la misma página
+        let effectiveSigSpace = p.sigSpace;
+        const availableForSig = maxBottomY - y - placeDateH - labelsBelowLine;
+        if (availableForSig < effectiveSigSpace) {
+          if (availableForSig >= 8) {
+            effectiveSigSpace = availableForSig;
+          } else {
+            // Solo si el texto es extremadamente largo y no hay 8 mm físicos disponibles
+            doc.addPage();
+            y = 18;
+          }
+        }
+
+        if (hasPlaceDate) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(Math.max(7.2, p.bodySize));
+          doc.setTextColor(0, 0, 0);
+          doc.text(sanitizePdfText(state.config.placeDate.trim()), pageW - marginX, y, { align: 'right' });
+          y += placeDateH;
+        }
+
+        // BLOQUE FINAL: FIRMA DEL DOCENTE Y DEL DIRECTOR (EN LA MISMA HOJA 2)
+        const leftCx = marginX + usableW * 0.25;
+        const rightCx = marginX + usableW * 0.75;
+        const lineW = 64;
+        const sigH = Math.min(p.sigH, Math.max(7, effectiveSigSpace - 1));
+        const sigW = p.sigW * (sigH / p.sigH);
+        const lineY = y + effectiveSigSpace;
+
+        if (state.config.teacherSignature) {
+          try {
+            doc.addImage(state.config.teacherSignature, 'PNG', leftCx - sigW / 2, lineY - sigH - 0.8, sigW, sigH);
+          } catch (sigErr) {
+            console.warn('No se pudo incrustar la firma virtual del docente:', sigErr);
+          }
+        }
+
+        if (state.config.directorSignature) {
+          try {
+            doc.addImage(state.config.directorSignature, 'PNG', rightCx - sigW / 2, lineY - sigH - 0.8, sigW, sigH);
+          } catch (sigErr) {
+            console.warn('No se pudo incrustar la firma virtual del director:', sigErr);
+          }
+        }
+
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(0.3);
+        doc.line(leftCx - lineW / 2, lineY, leftCx + lineW / 2, lineY);
+        doc.line(rightCx - lineW / 2, lineY, rightCx + lineW / 2, lineY);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.8);
+        doc.setTextColor(0, 0, 0);
+        doc.text('FIRMA DEL DOCENTE / TUTOR(A)', leftCx, lineY + 3.6, { align: 'center' });
+        doc.text('FIRMA DEL DIRECTOR(A) DE LA I.E.', rightCx, lineY + 3.6, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.4);
+        if (state.config.teacherName && state.config.teacherName.trim()) {
+          doc.text(sanitizePdfText(state.config.teacherName.trim()), leftCx, lineY + 7.2, { align: 'center' });
+        }
+        const dirName = (state.config.directorName || DEFAULT_DIRECTOR_NAME).trim();
+        if (dirName) {
+          doc.text(sanitizePdfText(dirName), rightCx, lineY + 7.2, { align: 'center' });
+        }
+
+        return { fits: true, finalY: lineY + labelsBelowLine };
+      }
+
+      function renderStudentToPdf(doc, st, isFirstStudent) {
+        /* ----------------- HOJA 1 (autoajustada a 1 página) ----------------- */
+        let sheet1StartPage;
+        if (isFirstStudent) {
+          sheet1StartPage = 1;
+        } else {
+          doc.addPage();
+          sheet1StartPage = doc.getNumberOfPages();
+        }
+
+        for (let i = 0; i < SHEET1_PRESETS.length; i++) {
+          const preset = SHEET1_PRESETS[i];
+          const isLast = i === SHEET1_PRESETS.length - 1;
+          drawSheet1Content(doc, st, preset);
+          const pagesNow = doc.getNumberOfPages();
+          if (pagesNow === sheet1StartPage || isLast) {
+            break;
+          }
+          // Se desbordó: eliminar páginas sobrantes y reintentar con perfil más compacto
+          while (doc.getNumberOfPages() > sheet1StartPage) {
+            doc.deletePage(doc.getNumberOfPages());
+          }
+          doc.setPage(sheet1StartPage);
+          // Limpiar página actual reiniciándola mediante nueva página y borrando la anterior
+          doc.addPage();
+          doc.deletePage(sheet1StartPage);
+        }
+
+        /* ----------------- HOJA 2 + FIRMAS (autoajustadas a 1 página) ----------------- */
+        const pagesBeforeSheet2 = doc.getNumberOfPages();
+        for (let i = 0; i < SHEET2_PRESETS.length; i++) {
+          doc.addPage();
+          const preset = SHEET2_PRESETS[i];
+          const isLast = i === SHEET2_PRESETS.length - 1;
+          const result = drawSheet2Content(doc, st, preset, isLast);
+          const pagesUsed = doc.getNumberOfPages() - pagesBeforeSheet2;
+          if ((pagesUsed === 1 && result.fits) || isLast) {
+            break;
+          }
+          // Se desbordó a una 3.ª hoja: revertir y reintentar con perfil más compacto
+          while (doc.getNumberOfPages() > pagesBeforeSheet2) {
+            doc.deletePage(doc.getNumberOfPages());
+          }
+        }
+      }
+
+      function slugifyFilename(str) {
+        const clean = String(str || 'Estudiante')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return clean || 'Estudiante';
+      }
+
+      function exportPdfForStudents(studentList, filename, options = {}) {
+        try {
+          if (!Array.isArray(studentList) || studentList.length === 0) {
+            showToast('No hay estudiantes para exportar a PDF.', 'warning');
+            return false;
+          }
+          if (!window.jspdf || !window.jspdf.jsPDF) {
+            showToast('No se cargó la librería PDF (jsPDF). Verifique su conexión a internet.', 'error');
+            return false;
+          }
+
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          studentList.forEach((student, index) => {
+            renderStudentToPdf(doc, student, index === 0);
+          });
+
+          if (options.autoPrint) {
+            doc.autoPrint();
+          }
+
+          doc.save(filename);
+          showToast(
+            studentList.length === 1
+              ? 'PDF generado correctamente.'
+              : `PDF consolidado generado (${studentList.length} estudiantes).`,
+            'success'
+          );
+          return true;
+        } catch (err) {
+          console.error('Error exportando PDF:', err);
+          showToast('Ocurrió un error al generar el PDF. Revise los datos e intente nuevamente.', 'error');
+          return false;
+        }
+      }
+
+      /* =========================================================================
+       * 10. IMPRESIÓN LIMPIA EN 2 HOJAS A4 (CON RESPALDO PARA VISORES INTEGRADOS)
+       * ========================================================================= */
+      function printCurrentStudent() {
+        const st = getActiveStudent();
+        if (!st) {
+          showToast('Seleccione un estudiante antes de imprimir.', 'warning');
+          return;
+        }
+
+        // Asegurar que la vista previa oficial esté actualizada
+        renderOfficialPreview(st);
+        const previewHtml = document.getElementById('official-preview-container').innerHTML;
+
+        try {
+          const printWin = window.open('', '_blank', 'width=920,height=780');
+          if (printWin && printWin.document) {
+            const docTitle = `Anexo_3_${slugifyFilename(st.nombres)}`;
+            printWin.document.open();
+            printWin.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 7mm 8mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .doc-sheet {
+      width: 194mm;
+      margin: 0 auto;
+      padding: 1mm;
+      font-size: 10.2px;
+      line-height: 1.24;
+      page-break-after: always;
+      break-after: page;
+    }
+    .doc-sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+    .doc-table th,
+    .doc-table td {
+      border: 1px solid #000000;
+      padding: 3px 5px;
+      vertical-align: top;
+      text-align: left;
+    }
+    .doc-table th {
+      background-color: #e8e8e8;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .doc-label-cell {
+      background-color: #e8e8e8;
+      font-weight: 700;
+    }
+    .doc-box {
+      border: 1px solid #000000;
+      min-height: 32px;
+      padding: 4px 6px;
+      margin-top: 2px;
+      margin-bottom: 7px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .doc-selected-cell {
+      background-color: #dbeafe;
+      font-weight: 700;
+    }
+    .doc-signatures {
+      margin-top: 12px !important;
+      padding-top: 4px !important;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .doc-table tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  ${previewHtml}
+  <script>
+    (function () {
+      // Ajusta automáticamente la escala de cada hoja si supera el alto útil de A4 (280 mm)
+      // para evitar que las firmas pasen a una tercera página
+      function fitSheetsToSingleA4() {
+        var ruler = document.createElement('div');
+        ruler.style.height = '278mm';
+        ruler.style.position = 'absolute';
+        ruler.style.visibility = 'hidden';
+        document.body.appendChild(ruler);
+        var maxPx = ruler.getBoundingClientRect().height || 1050;
+        ruler.remove();
+
+        var sheets = document.querySelectorAll('.doc-sheet');
+        sheets.forEach(function (sheet) {
+          var h = sheet.scrollHeight;
+          if (h > maxPx) {
+            var scale = Math.max(0.72, (maxPx - 8) / h);
+            sheet.style.zoom = scale.toFixed(3);
+          }
+        });
+      }
+      window.addEventListener('load', fitSheetsToSingleA4);
+      setTimeout(fitSheetsToSingleA4, 120);
+    })();
+  <\/script>
+</body>
+</html>`);
+            printWin.document.close();
+
+            const triggerPrint = () => {
+              try {
+                printWin.focus();
+                printWin.print();
+              } catch (e) {
+                console.warn('No se pudo invocar print() en la ventana emergente:', e);
+              }
+            };
+
+            const imgs = Array.from(printWin.document.images || []);
+            if (imgs.length === 0) {
+              setTimeout(triggerPrint, 300);
+            } else {
+              let pending = imgs.length;
+              const done = () => {
+                pending--;
+                if (pending <= 0) setTimeout(triggerPrint, 250);
+              };
+              imgs.forEach((img) => {
+                if (img.complete) done();
+                else {
+                  img.onload = done;
+                  img.onerror = done;
+                }
+              });
+              setTimeout(triggerPrint, 950);
+            }
+            return;
+          }
+        } catch (popupErr) {
+          console.warn('Ventana de impresión bloqueada, aplicando respaldo:', popupErr);
+        }
+
+        // Respaldo 1: impresión directa si el navegador no bloquea window.print()
+        const prevMode = state.viewMode;
+        if (prevMode !== 'preview') {
+          state.viewMode = 'preview';
+          renderAll();
+        }
+
+        try {
+          const isInIframe = window.self !== window.top;
+          if (!isInIframe && typeof window.print === 'function') {
+            window.print();
+            return;
+          }
+        } catch (e) {
+          // Si hay restricción de iframe, pasamos al respaldo PDF
+        }
+
+        // Respaldo 2: descargar PDF listo para imprimir automáticamente
+        const yearStr = (state.config.year || '2026').trim();
+        exportPdfForStudents([st], `Anexo3_${yearStr}_${slugifyFilename(st.nombres)}.pdf`, { autoPrint: true });
+        showToast('Su navegador bloqueó la impresión directa; se descargó el PDF listo para imprimir.', 'info');
+      }
+
+      /* =========================================================================
+       * 11. CONTROLADOR DE FIRMA VIRTUAL (DIBUJO CON MOUSE/TÁCTIL O SUBIR IMAGEN)
+       * ========================================================================= */
+      function createSignaturePad(canvasId, placeholderId, onChange) {
+        const canvas = document.getElementById(canvasId);
+        const placeholder = document.getElementById(placeholderId);
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+        let hasInk = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+
+        function updatePlaceholder() {
+          if (placeholder) {
+            placeholder.classList.toggle('hidden', hasInk);
+          }
+        }
+
+        function getPoint(e) {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+          const scaleX = rect.width ? canvas.width / rect.width : 1;
+          const scaleY = rect.height ? canvas.height / rect.height : 1;
+          return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
+          };
+        }
+
+        function startDraw(e) {
+          e.preventDefault();
+          const pt = getPoint(e);
+          drawing = true;
+          lastX = pt.x;
+          lastY = pt.y;
+          ctx.beginPath();
+          ctx.moveTo(lastX, lastY);
+          ctx.lineTo(lastX + 0.1, lastY + 0.1);
+          ctx.stroke();
+          hasInk = true;
+          updatePlaceholder();
+          if (onChange) onChange();
+        }
+
+        function moveDraw(e) {
+          if (!drawing) return;
+          e.preventDefault();
+          const pt = getPoint(e);
+          ctx.beginPath();
+          ctx.moveTo(lastX, lastY);
+          ctx.lineTo(pt.x, pt.y);
+          ctx.stroke();
+          lastX = pt.x;
+          lastY = pt.y;
+          hasInk = true;
+          updatePlaceholder();
+        }
+
+        function endDraw() {
+          if (!drawing) return;
+          drawing = false;
+          if (onChange) onChange();
+        }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('mouseleave', endDraw);
+
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+        canvas.addEventListener('touchcancel', endDraw);
+
+        function clear() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hasInk = false;
+          updatePlaceholder();
+          if (onChange) onChange();
+        }
+
+        function loadFromDataUrl(dataUrl) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (!dataUrl) {
+            hasInk = false;
+            updatePlaceholder();
+            return;
+          }
+          const img = new Image();
+          img.onload = () => {
+            const pad = 8;
+            const maxW = canvas.width - pad * 2;
+            const maxH = canvas.height - pad * 2;
+            const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+            const drawW = img.width * ratio;
+            const drawH = img.height * ratio;
+            const dx = (canvas.width - drawW) / 2;
+            const dy = (canvas.height - drawH) / 2;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, dx, dy, drawW, drawH);
+            hasInk = true;
+            updatePlaceholder();
+            if (onChange) onChange();
+          };
+          img.onerror = () => {
+            hasInk = false;
+            updatePlaceholder();
+          };
+          img.src = dataUrl;
+        }
+
+        function loadFromFile(file) {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            loadFromDataUrl(ev.target.result);
+          };
+          reader.onerror = () => {
+            showToast('No se pudo leer la imagen de la firma.', 'error');
+          };
+          reader.readAsDataURL(file);
+        }
+
+        function toDataUrl() {
+          if (!hasInk) return '';
+          try {
+            return canvas.toDataURL('image/png');
+          } catch (err) {
+            console.error('Error exportando firma:', err);
+            return '';
+          }
+        }
+
+        return {
+          clear,
+          loadFromDataUrl,
+          loadFromFile,
+          toDataUrl,
+          isEmpty: () => !hasInk
+        };
+      }
+
+      function updateVirtualSigStatus() {
+        const statusEl = document.getElementById('virtual-sig-status');
+        if (!statusEl || !teacherSigPad || !directorSigPad) return;
+        const hasTeacher = !teacherSigPad.isEmpty();
+        const hasDirector = !directorSigPad.isEmpty();
+        if (hasTeacher && hasDirector) {
+          statusEl.textContent = 'Firmas virtuales del docente y director listas para el PDF.';
+        } else if (hasTeacher) {
+          statusEl.textContent = 'Firma virtual del docente lista. (Director pendiente)';
+        } else if (hasDirector) {
+          statusEl.textContent = 'Firma virtual del director lista. (Docente pendiente)';
+        } else {
+          statusEl.textContent = 'Dibuje su firma o suba una imagen PNG/JPG para incluirla en el PDF';
+        }
+      }
+
+      /* =========================================================================
+       * 12. MODALES, RENDERIZADO GLOBAL Y ENLACE DE EVENTOS
+       * ========================================================================= */
+      function openConfigModal() {
+        populateGradeSelect(document.getElementById('cfg-default-grade'), state.config.defaultGrade || '4.° de Primaria');
+        document.getElementById('cfg-year').value = state.config.year || '2026';
+        document.getElementById('cfg-default-section').value = normalizeSectionValue(state.config.defaultSection);
+        document.getElementById('cfg-ie').value = state.config.ieName || '';
+        document.getElementById('cfg-teacher').value = state.config.teacherName || '';
+        document.getElementById('cfg-director').value = state.config.directorName || DEFAULT_DIRECTOR_NAME;
+        document.getElementById('cfg-place-date').value = state.config.placeDate || '';
+        document.getElementById('cfg-show-contact').checked = Boolean(state.config.showContactInPdf);
+
+        if (teacherSigPad) teacherSigPad.loadFromDataUrl(state.config.teacherSignature || '');
+        if (directorSigPad) directorSigPad.loadFromDataUrl(state.config.directorSignature || '');
+        updateVirtualSigStatus();
+
+        openModal('modal-config');
+      }
+
+      function addSingleStudent() {
+        const nuevo = createBlankStudent();
+        state.students.push(nuevo);
+        state.activeStudentId = nuevo.id;
+        state.viewMode = 'editor';
+        saveState();
+        renderAll();
+        if (window.innerWidth < 1024) toggleSidebar(false);
+        const nameInput = document.getElementById('f-nombre');
+        if (nameInput) nameInput.focus();
+        showToast('Nuevo estudiante agregado.', 'success');
+      }
+
+      function openBulkModal() {
+        populateGradeSelect(document.getElementById('bulk-grade'), state.config.defaultGrade || '4.° de Primaria');
+        document.getElementById('bulk-section').value = normalizeSectionValue(state.config.defaultSection);
+        document.getElementById('bulk-textarea').value = '';
+        openModal('modal-bulk');
+      }
+
+      function renderAll() {
+        // Actualizar subtítulo superior
+        const subtitleEl = document.getElementById('header-subtitle');
+        if (subtitleEl) {
+          const parts = [];
+          if (state.config.ieName && state.config.ieName.trim()) {
+            parts.push(state.config.ieName.trim());
+          }
+          parts.push(`Año ${state.config.year || '2026'}`);
+          parts.push(`${state.students.length} ficha${state.students.length === 1 ? '' : 's'}`);
+          subtitleEl.textContent = parts.join(' · ');
+        }
+
+        // Etiqueta del botón Vista Previa
+        const previewBtnLabel = document.getElementById('preview-btn-label');
+        if (previewBtnLabel) {
+          previewBtnLabel.textContent = state.viewMode === 'preview' ? 'Editar Ficha' : 'Vista Previa';
+        }
+
+        renderStudentList();
+        renderEditor();
+      }
+
+      function bindEvents() {
+        // Sidebar móvil
+        document.getElementById('btn-toggle-sidebar').addEventListener('click', () => toggleSidebar());
+        document.getElementById('btn-close-sidebar').addEventListener('click', () => toggleSidebar(false));
+        document.getElementById('sidebar-backdrop').addEventListener('click', () => toggleSidebar(false));
+
+        // Configuración institucional y firmas
+        document.getElementById('btn-open-config').addEventListener('click', openConfigModal);
+        document.getElementById('btn-edit-firmas-shortcut').addEventListener('click', openConfigModal);
+
+        // Alternar panel de firmas virtuales dentro del modal
+        document.getElementById('btn-toggle-virtual-sigs').addEventListener('click', () => {
+          const panel = document.getElementById('virtual-sigs-panel');
+          const btn = document.getElementById('btn-toggle-virtual-sigs');
+          const isHidden = panel.classList.toggle('hidden');
+          btn.textContent = isHidden ? '+ Agregar Firma Virtual' : 'Ocultar Firmas Virtuales';
+        });
+
+        // Controles de firma virtual (limpiar y subir imagen)
+        document.getElementById('btn-clear-sig-teacher').addEventListener('click', () => {
+          if (teacherSigPad) teacherSigPad.clear();
+          document.getElementById('input-sig-teacher').value = '';
+          updateVirtualSigStatus();
+        });
+        document.getElementById('btn-clear-sig-director').addEventListener('click', () => {
+          if (directorSigPad) directorSigPad.clear();
+          document.getElementById('input-sig-director').value = '';
+          updateVirtualSigStatus();
+        });
+        document.getElementById('input-sig-teacher').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0] && teacherSigPad) {
+            teacherSigPad.loadFromFile(e.target.files[0]);
+          }
+        });
+        document.getElementById('input-sig-director').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0] && directorSigPad) {
+            directorSigPad.loadFromFile(e.target.files[0]);
+          }
+        });
+
+        // Guardar formulario de configuración
+        document.getElementById('form-config').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.config.year = (document.getElementById('cfg-year').value || '2026').trim();
+          state.config.defaultGrade = document.getElementById('cfg-default-grade').value || '4.° de Primaria';
+          state.config.defaultSection = normalizeSectionValue(document.getElementById('cfg-default-section').value);
+          state.config.ieName = document.getElementById('cfg-ie').value.trim();
+          state.config.teacherName = document.getElementById('cfg-teacher').value.trim();
+          state.config.directorName = document.getElementById('cfg-director').value.trim() || DEFAULT_DIRECTOR_NAME;
+          state.config.placeDate = document.getElementById('cfg-place-date').value.trim();
+          state.config.showContactInPdf = document.getElementById('cfg-show-contact').checked;
+          if (teacherSigPad) state.config.teacherSignature = teacherSigPad.toDataUrl();
+          if (directorSigPad) state.config.directorSignature = directorSigPad.toDataUrl();
+
+          saveState();
+          closeModal('modal-config');
+          renderAll();
+          showToast('Datos institucionales y firmas guardados.', 'success');
+        });
+
+        // Agregar estudiante individual / carga masiva
+        document.getElementById('btn-add-student').addEventListener('click', addSingleStudent);
+        document.getElementById('btn-empty-add').addEventListener('click', addSingleStudent);
+        document.getElementById('btn-open-bulk').addEventListener('click', openBulkModal);
+        document.getElementById('btn-empty-bulk').addEventListener('click', openBulkModal);
+
+        // Procesar carga masiva de lista
+        document.getElementById('form-bulk').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const gradoBase = document.getElementById('bulk-grade').value || '4.° de Primaria';
+          const seccion = normalizeSectionValue(document.getElementById('bulk-section').value);
+          const rawText = document.getElementById('bulk-textarea').value || '';
+          const lines = rawText
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean);
+
+          if (lines.length === 0) {
+            showToast('Ingrese al menos un nombre de estudiante.', 'warning');
+            return;
+          }
+
+          let firstAddedId = null;
+          lines.forEach((line) => {
+            const parts = line.includes(';') ? line.split(';') : line.split('\t');
+            const nombres = (parts[0] || '').trim();
+            const edad = (parts[1] || '').trim();
+            if (!nombres) return;
+            const st = createBlankStudent({ nombres, edad, gradoBase, seccion });
+            state.students.push(st);
+            if (!firstAddedId) firstAddedId = st.id;
+          });
+
+          if (firstAddedId) {
+            state.activeStudentId = firstAddedId;
+            state.viewMode = 'editor';
+            saveState();
+            closeModal('modal-bulk');
+            renderAll();
+            if (window.innerWidth < 1024) toggleSidebar(false);
+            showToast(`Se agregaron ${lines.length} estudiante(s) con áreas de ${LEVEL_LABELS[getLevelFromGrade(gradoBase)]}.`, 'success');
+          }
+        });
+
+        // Buscador y filtros del panel lateral
+        document.getElementById('student-search').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderStudentList();
+        });
+
+        document.querySelectorAll('.filter-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            state.filter = chip.getAttribute('data-filter') || 'all';
+            document.querySelectorAll('.filter-chip').forEach((c) => {
+              const active = c === chip;
+              c.className = active
+                ? 'filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-blue-600 text-white transition'
+                : 'filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            });
+            renderStudentList();
+          });
+        });
+
+        // Navegación entre estudiantes
+        document.getElementById('btn-prev-student').addEventListener('click', () => {
+          const idx = state.students.findIndex((s) => s.id === state.activeStudentId);
+          if (idx > 0) {
+            state.activeStudentId = state.students[idx - 1].id;
+            saveState();
+            renderAll();
+          }
+        });
+
+        document.getElementById('btn-next-student').addEventListener('click', () => {
+          const idx = state.students.findIndex((s) => s.id === state.activeStudentId);
+          if (idx >= 0 && idx < state.students.length - 1) {
+            state.activeStudentId = state.students[idx + 1].id;
+            saveState();
+            renderAll();
+          }
+        });
+
+        // Eliminar estudiante actual
+        document.getElementById('btn-delete-student').addEventListener('click', () => {
+          const st = getActiveStudent();
+          if (!st) return;
+          requestConfirm(
+            'Eliminar ficha del estudiante',
+            `¿Desea eliminar permanentemente la ficha de "${st.nombres || 'Estudiante sin nombre'}"?`,
+            'Eliminar',
+            () => {
+              const idx = state.students.findIndex((s) => s.id === st.id);
+              state.students.splice(idx, 1);
+              if (state.students.length > 0) {
+                state.activeStudentId = state.students[Math.min(idx, state.students.length - 1)].id;
+              } else {
+                state.activeStudentId = null;
+              }
+              saveState();
+              renderAll();
+              showToast('Estudiante eliminado.', 'info');
+            }
+          );
+        });
+
+        // Sección I: Datos Generales
+        document.getElementById('f-nombre').addEventListener('input', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.nombres = e.target.value;
+          document.getElementById('active-student-title').textContent = st.nombres || 'Estudiante sin nombre';
+          saveState();
+          renderStudentList();
+          updateHeaderProgress(st);
+        });
+
+        document.getElementById('f-edad').addEventListener('input', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.edad = e.target.value;
+          saveState();
+          renderStudentList();
+        });
+
+        // Cambio automático de áreas al seleccionar el grado (Inicial, Primaria o Secundaria)
+        document.getElementById('f-grado-select').addEventListener('change', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          const newGradeBase = e.target.value;
+          const newLevel = getLevelFromGrade(newGradeBase);
+          const levelChanged = st.nivel !== newLevel;
+
+          st.gradoBase = newGradeBase;
+          st.nivel = newLevel;
+          st.grado = formatFullGrade(st.gradoBase, st.seccion);
+
+          if (levelChanged) {
+            st.areas = buildAreasForLevel(newLevel, st.areas);
+            const badgeLevel = document.getElementById('areas-level-badge');
+            if (badgeLevel) {
+              badgeLevel.textContent = `Áreas: ${LEVEL_LABELS[newLevel] || 'Primaria'}`;
+            }
+            renderAreasSection(st);
+            showToast(`Áreas actualizadas automáticamente para ${LEVEL_LABELS[newLevel]}.`, 'info');
+          }
+
+          saveState();
+          renderStudentList();
+          updateHeaderProgress(st);
+        });
+
+        document.getElementById('f-seccion').addEventListener('change', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.seccion = normalizeSectionValue(e.target.value);
+          st.grado = formatFullGrade(st.gradoBase, st.seccion);
+          saveState();
+          renderStudentList();
+        });
+
+        document.getElementById('f-hermanos').addEventListener('input', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.hermanos = e.target.value;
+          saveState();
+        });
+
+        document.getElementById('f-contacto').addEventListener('input', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.contactoPPFF = e.target.value;
+          saveState();
+        });
+
+        // Sección III: Estudiante
+        ['f-fortalezas', 'f-debilidades', 'f-relacion'].forEach((id) => {
+          const propMap = {
+            'f-fortalezas': 'fortalezas',
+            'f-debilidades': 'debilidades',
+            'f-relacion': 'relacion'
+          };
+          document.getElementById(id).addEventListener('input', (e) => {
+            const st = getActiveStudent();
+            if (!st) return;
+            st[propMap[id]] = e.target.value;
+            saveState();
+            renderStudentList();
+            updateHeaderProgress(st);
+          });
+        });
+
+        // Sección IV: Agregar área adicional
+        document.getElementById('btn-add-area').addEventListener('click', () => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.areas.push({ nombre: 'Área adicional', calificacion: '', descripcion: '' });
+          saveState();
+          renderAreasSection(st);
+        });
+
+        // Sección VI: Nota de conducta
+        document.getElementById('f-conducta-nota').addEventListener('input', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          let val = e.target.value;
+          if (val !== '') {
+            const num = Number(val);
+            if (!Number.isNaN(num)) {
+              if (num > 20) val = '20';
+              if (num < 0) val = '0';
+              e.target.value = val;
+            }
+          }
+          st.conductaNota = val;
+          updateConductAlerts(st);
+          saveState();
+          renderStudentList();
+          updateHeaderProgress(st);
+        });
+
+        document.getElementById('f-conducta-desc').addEventListener('input', (e) => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.conductaDesc = e.target.value;
+          saveState();
+        });
+
+        // Sección VII y VIII
+        document.getElementById('btn-no-barriers').addEventListener('click', () => {
+          const st = getActiveStudent();
+          if (!st) return;
+          st.barreras = 'No presenta barreras educativas identificadas.';
+          st.apoyos = 'No requiere apoyos educativos especializados.';
+          document.getElementById('f-barreras').value = st.barreras;
+          document.getElementById('f-apoyos').value = st.apoyos;
+          saveState();
+          renderStudentList();
+          updateHeaderProgress(st);
+          showToast('Sección VII completada.', 'info');
+        });
+
+        ['f-barreras', 'f-apoyos', 'f-recomendaciones'].forEach((id) => {
+          const propMap = {
+            'f-barreras': 'barreras',
+            'f-apoyos': 'apoyos',
+            'f-recomendaciones': 'recomendaciones'
+          };
+          document.getElementById(id).addEventListener('input', (e) => {
+            const st = getActiveStudent();
+            if (!st) return;
+            st[propMap[id]] = e.target.value;
+            saveState();
+            renderStudentList();
+            updateHeaderProgress(st);
+          });
+        });
+
+        // Alternar Vista Previa / Editor
+        const goPreview = () => {
+          if (!getActiveStudent()) {
+            showToast('Agregue o seleccione un estudiante primero.', 'warning');
+            return;
+          }
+          state.viewMode = state.viewMode === 'preview' ? 'editor' : 'preview';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        document.getElementById('btn-toggle-preview').addEventListener('click', goPreview);
+        document.getElementById('btn-bottom-preview').addEventListener('click', () => {
+          if (!getActiveStudent()) return;
+          state.viewMode = 'preview';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        document.getElementById('btn-back-to-edit').addEventListener('click', () => {
+          state.viewMode = 'editor';
+          renderAll();
+        });
+
+        // Imprimir navegador (con respaldo automático para visores integrados)
+        document.getElementById('btn-print-browser').addEventListener('click', printCurrentStudent);
+
+        // Exportar PDF individual
+        const exportCurrent = () => {
+          const st = getActiveStudent();
+          if (!st) {
+            showToast('Seleccione un estudiante para exportar.', 'warning');
+            return;
+          }
+          const yearStr = (state.config.year || '2026').trim();
+          exportPdfForStudents([st], `Anexo3_${yearStr}_${slugifyFilename(st.nombres)}.pdf`);
+        };
+        document.getElementById('btn-export-current-pdf').addEventListener('click', exportCurrent);
+        document.getElementById('btn-bottom-export-one').addEventListener('click', exportCurrent);
+        document.getElementById('btn-preview-download-pdf').addEventListener('click', exportCurrent);
+
+        // Exportar PDF consolidado de toda el aula
+        const exportAll = () => {
+          if (state.students.length === 0) {
+            showToast('No hay estudiantes registrados para exportar.', 'warning');
+            return;
+          }
+          const yearStr = (state.config.year || '2026').trim();
+          exportPdfForStudents(state.students, `Anexo3_${yearStr}_Aula_Completa.pdf`);
+        };
+        document.getElementById('btn-export-all-pdf').addEventListener('click', exportAll);
+        document.getElementById('btn-bottom-export-all').addEventListener('click', exportAll);
+
+        // Respaldo y restauración en JSON
+        document.getElementById('btn-backup-json').addEventListener('click', () => {
+          try {
+            const payload = JSON.stringify({
+              version: 1,
+              exportedAt: new Date().toISOString(),
+              config: state.config,
+              students: state.students
+            }, null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Respaldo_Anexo3_${state.config.year || '2026'}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado.', 'success');
+          } catch (err) {
+            console.error('Error creando respaldo JSON:', err);
+            showToast('No se pudo descargar el respaldo JSON.', 'error');
+          }
+        });
+
+        document.getElementById('input-restore-json').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!parsed || !Array.isArray(parsed.students)) {
+                throw new Error('Formato JSON inválido');
+              }
+              state.config = { ...state.config, ...(parsed.config || {}) };
+              if (!state.config.directorName || !state.config.directorName.trim()) {
+                state.config.directorName = DEFAULT_DIRECTOR_NAME;
+              }
+              state.students = parsed.students.map(normalizeStudent);
+              state.activeStudentId = state.students[0] ? state.students[0].id : null;
+              state.viewMode = 'editor';
+              saveState();
+              renderAll();
+              showToast(`Respaldo cargado: ${state.students.length} estudiante(s).`, 'success');
+            } catch (err) {
+              console.error('Error restaurando JSON:', err);
+              showToast('El archivo seleccionado no es un respaldo válido del Anexo N.° 3.', 'error');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Cierre de modales (botones, fondo y tecla Escape)
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+
+        ['modal-config', 'modal-bulk', 'modal-confirm'].forEach((modalId) => {
+          const modalEl = document.getElementById(modalId);
+          modalEl.addEventListener('click', (e) => {
+            if (e.target === modalEl) closeModal(modalId);
+          });
+        });
+
+        document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+          pendingConfirmCallback = null;
+          closeModal('modal-confirm');
+        });
+
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          const cb = pendingConfirmCallback;
+          pendingConfirmCallback = null;
+          closeModal('modal-confirm');
+          if (typeof cb === 'function') cb();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeModal('modal-config');
+            closeModal('modal-bulk');
+            closeModal('modal-confirm');
+          }
+        });
+      }
+
+      /* =========================================================================
+       * 13. INICIALIZACIÓN
+       * ========================================================================= */
+      function init() {
+        populateGradeSelect(document.getElementById('f-grado-select'), '4.° de Primaria');
+        populateGradeSelect(document.getElementById('cfg-default-grade'), '4.° de Primaria');
+        populateGradeSelect(document.getElementById('bulk-grade'), '4.° de Primaria');
+
+        teacherSigPad = createSignaturePad('canvas-sig-teacher', 'placeholder-sig-teacher', updateVirtualSigStatus);
+        directorSigPad = createSignaturePad('canvas-sig-director', 'placeholder-sig-director', updateVirtualSigStatus);
+
+        loadState();
+        bindEvents();
+        renderAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
