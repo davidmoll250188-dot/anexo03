@@ -17,6 +17,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
+  <!-- Firebase (App y Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -1376,25 +1380,64 @@
         return s;
       }
 
+      // Conexión a Firebase Firestore
+      const firebaseConfig = {
+        apiKey: "AIzaSyDNzEJZA1hevbgj7f15zgALsApn-Me1dYw",
+        authDomain: "anexo03-b24ee.firebaseapp.com",
+        projectId: "anexo03-b24ee",
+        storageBucket: "anexo03-b24ee.firebasestorage.app",
+        messagingSenderId: "131904867334",
+        appId: "1:131904867334:web:b7b3443009bfc400fe0787"
+      };
+
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      const db = firebase.firestore();
+      const CLOUD_DOC_REF = db.collection('anexo03_sistema').doc('datos_generales');
+      let cloudSaveTimer = null;
+
       function saveState() {
+        const payload = {
+          config: state.config,
+          students: state.students,
+          activeStudentId: state.activeStudentId,
+          updatedAt: new Date().toISOString()
+        };
+
+        // 1. Respaldo rápido local
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            config: state.config,
-            students: state.students,
-            activeStudentId: state.activeStudentId
-          }));
-          flashAutosaveBadge();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (err) {
-          console.error('Error guardando en localStorage:', err);
-          showToast('No se pudo guardar localmente (almacenamiento lleno o restringido). Use "Guardar Respaldo".', 'error');
+          console.error('Error guardando localmente:', err);
         }
+
+        // 2. Guardado en Firebase (espera 1 segundo tras dejar de escribir)
+        const badge = document.getElementById('autosave-badge');
+        if (badge) {
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Guardando en la nube...';
+        }
+
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(async () => {
+          try {
+            await CLOUD_DOC_REF.set(payload);
+            if (badge) {
+              badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Guardado en la nube';
+            }
+          } catch (err) {
+            console.error('Error guardando en Firebase:', err);
+            showToast('Error al guardar en la nube. Revise su conexión.', 'error');
+          }
+        }, 1000);
       }
 
-      function loadState() {
+      async function loadState() {
+        // 1. Intentar cargar desde Firebase Firestore
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
+          const docSnap = await CLOUD_DOC_REF.get();
+          if (docSnap.exists) {
+            const parsed = docSnap.data();
             if (parsed && typeof parsed === 'object') {
               state.config = { ...state.config, ...(parsed.config || {}) };
               if (!state.config.directorName || !state.config.directorName.trim()) {
@@ -1411,10 +1454,35 @@
             }
           }
         } catch (err) {
-          console.error('Error cargando estado:', err);
+          console.error('Error cargando desde Firebase, usando respaldo local:', err);
         }
 
-        // Primera vez: cargar 1 estudiante de ejemplo editable para facilitar la exploración
+        // 2. Si aún no hay datos en Firebase, cargar de localStorage
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.config = { ...state.config, ...(parsed.config || {}) };
+              if (!state.config.directorName || !state.config.directorName.trim()) {
+                state.config.directorName = DEFAULT_DIRECTOR_NAME;
+              }
+              state.config.defaultSection = normalizeSectionValue(
+                state.config.defaultSection !== undefined ? state.config.defaultSection : 'Única'
+              );
+              if (Array.isArray(parsed.students)) {
+                state.students = parsed.students.map(normalizeStudent);
+              }
+              state.activeStudentId = parsed.activeStudentId || (state.students[0] ? state.students[0].id : null);
+              saveState();
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Error cargando estado local:', err);
+        }
+
+        // 3. Primera vez absoluta: crear estudiante de ejemplo y subirlo a la nube
         const sample = createSampleStudent();
         state.students = [sample];
         state.activeStudentId = sample.id;
@@ -3670,7 +3738,7 @@
       /* =========================================================================
        * 13. INICIALIZACIÓN
        * ========================================================================= */
-      function init() {
+      async function init() {
         populateGradeSelect(document.getElementById('f-grado-select'), '4.° de Primaria');
         populateGradeSelect(document.getElementById('cfg-default-grade'), '4.° de Primaria');
         populateGradeSelect(document.getElementById('bulk-grade'), '4.° de Primaria');
@@ -3678,7 +3746,7 @@
         teacherSigPad = createSignaturePad('canvas-sig-teacher', 'placeholder-sig-teacher', updateVirtualSigStatus);
         directorSigPad = createSignaturePad('canvas-sig-director', 'placeholder-sig-director', updateVirtualSigStatus);
 
-        loadState();
+        await loadState();
         bindEvents();
         renderAll();
       }
