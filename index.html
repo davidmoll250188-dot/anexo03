@@ -1264,7 +1264,7 @@
         } else {
           state.openGrades.push(key);
         }
-        saveState();
+        saveConfigToCloud();
       }
 
       function buildAreasForLevel(levelKey, existingAreas = []) {
@@ -1394,8 +1394,8 @@
       /* =========================================================================
        * 3. FUNCIONES DE CREACIÓN DE MODELOS Y PERSISTENCIA
        * ========================================================================= */
-      function generateId() {
-        return 'est_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      function generateId(index = 0) {
+        return `est_${Date.now()}_${Math.random().toString(36).slice(2, 9)}_${index}`;
       }
 
       function createBlankStudent(overrides = {}) {
@@ -1411,7 +1411,7 @@
           : formatFullGrade(gradoBase, seccion);
 
         return {
-          id: generateId(),
+          id: overrides.id || generateId(overrides._index || 0),
           // Sección I
           nombres: overrides.nombres || '',
           edad: overrides.edad || '',
@@ -1489,7 +1489,7 @@
         return s;
       }
 
-      // Conexión a Firebase Firestore
+      // Conexión a Firebase Firestore (1 documento por estudiante + documento separado de configuración)
       const firebaseConfig = {
         apiKey: "AIzaSyDNzEJZA1hevbgj7f15zgALsApn-Me1dYw",
         authDomain: "anexo03-b24ee.firebaseapp.com",
@@ -1503,108 +1503,362 @@
         firebase.initializeApp(firebaseConfig);
       }
       const db = firebase.firestore();
-      const CLOUD_DOC_REF = db.collection('anexo03_sistema').doc('datos_generales');
-      let cloudSaveTimer = null;
+      const CONFIG_DOC_REF = db.collection('anexo03_sistema').doc('config');
+      const STUDENTS_COL_REF = db.collection('estudiantes');
+      const LEGACY_DOC_REF = db.collection('anexo03_sistema').doc('datos_generales');
 
-      function saveState() {
+      const pendingStudentTimers = new Map();
+      const pendingStudentMap = new Map();
+
+      function cleanForFirestore(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function setAutosaveBadge(status, label = '', titleText = '') {
+        const badge = document.getElementById('autosave-badge');
+        if (!badge) return;
+
+        if (status === 'saving') {
+          badge.className = 'inline-flex items-center gap-1.5 text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full font-medium';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> ${escapeHtml(label || 'Guardando en la nube...')}`;
+          badge.title = titleText || label || 'Guardando en la nube...';
+        } else if (status === 'error') {
+          badge.className = 'inline-flex items-center gap-1.5 text-xs text-red-700 bg-red-50 border border-red-300 px-2.5 py-1 rounded-full font-semibold';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-600"></span> ${escapeHtml(label || 'Error al guardar')}`;
+          badge.title = titleText || label || 'Error al guardar en Firebase';
+        } else {
+          badge.className = 'hidden md:inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full font-medium';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${escapeHtml(label || 'Guardado en la nube')}`;
+          badge.title = titleText || label || 'Guardado en la nube';
+        }
+      }
+
+      function handleFirestoreError(action, err) {
+        console.error(`Error de Firebase al ${action}:`, err);
+        const code = err && err.code ? String(err.code) : '';
+        const msg = err && err.message ? String(err.message) : 'Error desconocido de conexión';
+        let detail = code ? `${code}: ${msg}` : msg;
+        if (code === 'permission-denied') {
+          detail = 'permission-denied: Sin permisos en Firestore para "anexo03_sistema" o "estudiantes". Revise las reglas de seguridad.';
+        } else if (code === 'unavailable' || /offline|network|failed to fetch/i.test(msg)) {
+          detail = `Sin conexión a Firebase (${code || 'offline'}). Los cambios quedaron en respaldo local.`;
+        }
+        setAutosaveBadge('error', code ? `Error (${code})` : 'Error en la nube', detail);
+        showToast(`Error al ${action}: ${detail}`, 'error');
+      }
+
+      function syncValidOpenGrades() {
         sortStudentsInState();
         const validGradeKeys = new Set(state.students.map(getStudentGradeGroupKey));
         state.openGrades = [...new Set(
           (Array.isArray(state.openGrades) ? state.openGrades : []).filter((g) => validGradeKeys.has(g))
         )];
+      }
 
-        const payload = {
+      function saveLocalBackup() {
+        syncValidOpenGrades();
+        const localPayload = {
           config: state.config,
           students: state.students,
           activeStudentId: state.activeStudentId,
           openGrades: state.openGrades,
           updatedAt: new Date().toISOString()
         };
-
-        // 1. Respaldo rápido local
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(localPayload));
         } catch (err) {
-          console.error('Error guardando localmente:', err);
+          // Capturar QuotaExceededError u otros errores locales sin interrumpir Firebase Firestore
+          console.warn('No se pudo actualizar respaldo en localStorage (se continúa con Firebase):', err);
         }
+      }
 
-        // 2. Guardado en Firebase (espera 1 segundo tras dejar de escribir)
-        const badge = document.getElementById('autosave-badge');
-        if (badge) {
-          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Guardando en la nube...';
-        }
+      function buildConfigCloudPayload() {
+        syncValidOpenGrades();
+        return cleanForFirestore({
+          config: state.config,
+          activeStudentId: state.activeStudentId,
+          openGrades: state.openGrades,
+          updatedAt: new Date().toISOString()
+        });
+      }
 
-        clearTimeout(cloudSaveTimer);
-        cloudSaveTimer = setTimeout(async () => {
-          try {
-            await CLOUD_DOC_REF.set(payload);
-            if (badge) {
-              badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Guardado en la nube';
-            }
-          } catch (err) {
-            console.error('Error guardando en Firebase:', err);
-            showToast('Error al guardar en la nube. Revise su conexión.', 'error');
+      async function saveConfigToCloud() {
+        saveLocalBackup();
+        setAutosaveBadge('saving', 'Guardando configuración...');
+        try {
+          await CONFIG_DOC_REF.set(buildConfigCloudPayload());
+          if (pendingStudentTimers.size === 0) {
+            setAutosaveBadge('saved', 'Guardado en la nube');
           }
-        }, 1000);
+          return true;
+        } catch (err) {
+          handleFirestoreError('guardar configuración', err);
+          return false;
+        }
+      }
+
+      function saveStudentToCloud(st, immediate = false) {
+        if (!st || !st.id) return Promise.resolve(false);
+        saveLocalBackup();
+
+        const studentId = st.id;
+        if (pendingStudentTimers.has(studentId)) {
+          clearTimeout(pendingStudentTimers.get(studentId));
+          pendingStudentTimers.delete(studentId);
+        }
+
+        const writeNow = async () => {
+          pendingStudentMap.delete(studentId);
+          setAutosaveBadge('saving', 'Guardando en la nube...');
+          try {
+            const payload = cleanForFirestore({
+              ...st,
+              updatedAt: new Date().toISOString()
+            });
+            await STUDENTS_COL_REF.doc(studentId).set(payload);
+            if (pendingStudentTimers.size === 0) {
+              setAutosaveBadge('saved', 'Guardado en la nube');
+            }
+            return true;
+          } catch (err) {
+            handleFirestoreError('guardar estudiante', err);
+            return false;
+          }
+        };
+
+        if (immediate) {
+          return writeNow();
+        }
+
+        pendingStudentMap.set(studentId, st);
+        setAutosaveBadge('saving', 'Guardando en la nube...');
+        return new Promise((resolve) => {
+          const timerId = setTimeout(async () => {
+            pendingStudentTimers.delete(studentId);
+            const ok = await writeNow();
+            resolve(ok);
+          }, 500);
+          pendingStudentTimers.set(studentId, timerId);
+        });
+      }
+
+      function flushPendingStudentSaves() {
+        if (pendingStudentTimers.size === 0 && pendingStudentMap.size === 0) {
+          return Promise.resolve(true);
+        }
+        for (const timerId of pendingStudentTimers.values()) {
+          clearTimeout(timerId);
+        }
+        pendingStudentTimers.clear();
+
+        const studentsToFlush = Array.from(pendingStudentMap.values());
+        pendingStudentMap.clear();
+
+        if (studentsToFlush.length === 0) return Promise.resolve(true);
+        if (studentsToFlush.length === 1) {
+          return saveStudentToCloud(studentsToFlush[0], true);
+        }
+        return saveStudentsBatchToCloud(studentsToFlush, false);
+      }
+
+      async function saveStudentsBatchToCloud(studentsList, includeConfig = true, deleteIds = []) {
+        saveLocalBackup();
+        const list = Array.isArray(studentsList) ? studentsList.filter((s) => s && s.id) : [];
+        const idsToDelete = Array.isArray(deleteIds) ? deleteIds.filter(Boolean) : [];
+        const totalOps = list.length + idsToDelete.length + (includeConfig ? 1 : 0);
+        if (totalOps === 0) return true;
+
+        setAutosaveBadge(
+          'saving',
+          list.length > 1 ? `Guardando ${list.length} fichas en la nube...` : 'Guardando en la nube...'
+        );
+
+        const nowIso = new Date().toISOString();
+        const ops = [];
+
+        if (includeConfig) {
+          ops.push({
+            type: 'set',
+            ref: CONFIG_DOC_REF,
+            data: buildConfigCloudPayload()
+          });
+        }
+
+        list.forEach((st) => {
+          // Cancelar cualquier debounce pendiente de este estudiante ya que se guarda ahora
+          if (pendingStudentTimers.has(st.id)) {
+            clearTimeout(pendingStudentTimers.get(st.id));
+            pendingStudentTimers.delete(st.id);
+          }
+          pendingStudentMap.delete(st.id);
+          ops.push({
+            type: 'set',
+            ref: STUDENTS_COL_REF.doc(st.id),
+            data: cleanForFirestore({ ...st, updatedAt: nowIso })
+          });
+        });
+
+        idsToDelete.forEach((id) => {
+          if (pendingStudentTimers.has(id)) {
+            clearTimeout(pendingStudentTimers.get(id));
+            pendingStudentTimers.delete(id);
+          }
+          pendingStudentMap.delete(id);
+          ops.push({
+            type: 'delete',
+            ref: STUDENTS_COL_REF.doc(id)
+          });
+        });
+
+        const BATCH_LIMIT = 400;
+        try {
+          for (let i = 0; i < ops.length; i += BATCH_LIMIT) {
+            const chunk = ops.slice(i, i + BATCH_LIMIT);
+            const batch = db.batch();
+            chunk.forEach((op) => {
+              if (op.type === 'set') {
+                batch.set(op.ref, op.data);
+              } else if (op.type === 'delete') {
+                batch.delete(op.ref);
+              }
+            });
+            await batch.commit();
+          }
+          if (pendingStudentTimers.size === 0) {
+            setAutosaveBadge('saved', 'Guardado en la nube');
+          }
+          return true;
+        } catch (err) {
+          handleFirestoreError('guardar en la nube', err);
+          return false;
+        }
+      }
+
+      async function deleteStudentFromCloud(studentId) {
+        if (!studentId) return false;
+        if (pendingStudentTimers.has(studentId)) {
+          clearTimeout(pendingStudentTimers.get(studentId));
+          pendingStudentTimers.delete(studentId);
+        }
+        pendingStudentMap.delete(studentId);
+
+        saveLocalBackup();
+        setAutosaveBadge('saving', 'Eliminando en la nube...');
+        try {
+          await STUDENTS_COL_REF.doc(studentId).delete();
+          await CONFIG_DOC_REF.set(buildConfigCloudPayload());
+          if (pendingStudentTimers.size === 0) {
+            setAutosaveBadge('saved', 'Guardado en la nube');
+          }
+          return true;
+        } catch (err) {
+          handleFirestoreError('eliminar estudiante', err);
+          return false;
+        }
+      }
+
+      // Guardado rápido para edición de campos del estudiante activo (500 ms debounce + respaldo local)
+      function saveState() {
+        const active = getActiveStudent();
+        if (active) {
+          saveStudentToCloud(active, false);
+        } else {
+          saveConfigToCloud();
+        }
+      }
+
+      function ensureUniqueStudentIds(students) {
+        const seen = new Set();
+        return (Array.isArray(students) ? students : []).map((rawSt, idx) => {
+          const st = normalizeStudent(rawSt);
+          if (!st.id || typeof st.id !== 'string' || !st.id.trim() || seen.has(st.id)) {
+            st.id = generateId(idx);
+          }
+          seen.add(st.id);
+          return st;
+        });
+      }
+
+      function applyLoadedConfig(cfgObj, savedActiveId, savedOpenGrades) {
+        if (cfgObj && typeof cfgObj === 'object') {
+          state.config = { ...state.config, ...cfgObj };
+        }
+        if (!state.config.directorName || !state.config.directorName.trim()) {
+          state.config.directorName = DEFAULT_DIRECTOR_NAME;
+        }
+        state.config.defaultSection = normalizeSectionValue(
+          state.config.defaultSection !== undefined ? state.config.defaultSection : 'Única'
+        );
+
+        sortStudentsInState();
+
+        const hasSavedActive = savedActiveId && state.students.some((s) => s.id === savedActiveId);
+        state.activeStudentId = hasSavedActive
+          ? savedActiveId
+          : (state.students[0] ? state.students[0].id : null);
+
+        if (Array.isArray(savedOpenGrades)) {
+          state.openGrades = [...new Set(savedOpenGrades.filter((g) => typeof g === 'string' && g.trim()))];
+        } else {
+          const activeSt = getActiveStudent();
+          state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
+        }
       }
 
       async function loadState() {
-        // 1. Intentar cargar desde Firebase Firestore
+        setAutosaveBadge('saving', 'Cargando de la nube...');
+        let cloudFailed = false;
+
+        // 1. Intentar cargar desde la nueva estructura de Firebase Firestore (config + colección estudiantes)
         try {
-          const docSnap = await CLOUD_DOC_REF.get();
-          if (docSnap.exists) {
-            const parsed = docSnap.data();
-            if (parsed && typeof parsed === 'object') {
-              state.config = { ...state.config, ...(parsed.config || {}) };
-              if (!state.config.directorName || !state.config.directorName.trim()) {
-                state.config.directorName = DEFAULT_DIRECTOR_NAME;
-              }
-              state.config.defaultSection = normalizeSectionValue(
-                state.config.defaultSection !== undefined ? state.config.defaultSection : 'Única'
-              );
-              if (Array.isArray(parsed.students)) {
-                state.students = parsed.students.map(normalizeStudent);
-                sortStudentsInState();
-              }
-              state.activeStudentId = parsed.activeStudentId || (state.students[0] ? state.students[0].id : null);
-              if (Array.isArray(parsed.openGrades)) {
-                state.openGrades = [...new Set(parsed.openGrades.filter((g) => typeof g === 'string' && g.trim()))];
-              } else {
-                const activeSt = getActiveStudent();
-                state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
+          const [configSnap, studentsSnap] = await Promise.all([
+            CONFIG_DOC_REF.get(),
+            STUDENTS_COL_REF.get()
+          ]);
+
+          if (!studentsSnap.empty || configSnap.exists) {
+            const configDoc = configSnap.exists ? configSnap.data() : {};
+            const loadedStudents = studentsSnap.docs.map((doc) => ({
+              ...doc.data(),
+              id: doc.id
+            }));
+            state.students = ensureUniqueStudentIds(loadedStudents);
+            applyLoadedConfig(configDoc.config, configDoc.activeStudentId, configDoc.openGrades);
+            saveLocalBackup();
+            setAutosaveBadge('saved', 'Guardado en la nube');
+            return;
+          }
+
+          // 2. Migración automática sin pérdida de datos desde anexo03_sistema/datos_generales
+          const legacySnap = await LEGACY_DOC_REF.get();
+          if (legacySnap.exists) {
+            const legacy = legacySnap.data();
+            if (legacy && typeof legacy === 'object') {
+              state.students = ensureUniqueStudentIds(legacy.students || []);
+              applyLoadedConfig(legacy.config, legacy.activeStudentId, legacy.openGrades);
+              const migratedOk = await saveStudentsBatchToCloud(state.students, true);
+              if (migratedOk) {
+                showToast(`Migración automática completada: ${state.students.length} ficha(s) guardada(s) individualmente en Firebase.`, 'success');
               }
               return;
             }
           }
         } catch (err) {
-          console.error('Error cargando desde Firebase, usando respaldo local:', err);
+          cloudFailed = true;
+          handleFirestoreError('cargar datos de la nube', err);
         }
 
-        // 2. Si aún no hay datos en Firebase, cargar de localStorage
+        // 3. Si aún no hay datos en Firebase (o falló la conexión), cargar de localStorage
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
-              state.config = { ...state.config, ...(parsed.config || {}) };
-              if (!state.config.directorName || !state.config.directorName.trim()) {
-                state.config.directorName = DEFAULT_DIRECTOR_NAME;
+              state.students = ensureUniqueStudentIds(parsed.students || []);
+              applyLoadedConfig(parsed.config, parsed.activeStudentId, parsed.openGrades);
+              if (!cloudFailed) {
+                await saveStudentsBatchToCloud(state.students, true);
               }
-              state.config.defaultSection = normalizeSectionValue(
-                state.config.defaultSection !== undefined ? state.config.defaultSection : 'Única'
-              );
-              if (Array.isArray(parsed.students)) {
-                state.students = parsed.students.map(normalizeStudent);
-                sortStudentsInState();
-              }
-              state.activeStudentId = parsed.activeStudentId || (state.students[0] ? state.students[0].id : null);
-              if (Array.isArray(parsed.openGrades)) {
-                state.openGrades = [...new Set(parsed.openGrades.filter((g) => typeof g === 'string' && g.trim()))];
-              } else {
-                const activeSt = getActiveStudent();
-                state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
-              }
-              saveState();
               return;
             }
           }
@@ -1612,12 +1866,16 @@
           console.error('Error cargando estado local:', err);
         }
 
-        // 3. Primera vez absoluta: crear estudiante de ejemplo y subirlo a la nube
+        // 4. Primera vez absoluta: crear estudiante de ejemplo y subirlo a la nube
         const sample = createSampleStudent();
         state.students = [sample];
         state.activeStudentId = sample.id;
         state.openGrades = [getStudentGradeGroupKey(sample)];
-        saveState();
+        if (!cloudFailed) {
+          await saveStudentsBatchToCloud([sample], true);
+        } else {
+          saveLocalBackup();
+        }
       }
 
       function normalizeStudent(st) {
@@ -1638,6 +1896,7 @@
         return {
           ...blank,
           ...st,
+          id: (st.id && String(st.id).trim()) ? String(st.id).trim() : blank.id,
           gradoBase: parsed.gradoBase,
           seccion: parsed.seccion,
           nivel,
@@ -1734,7 +1993,7 @@
           toast.style.opacity = '0';
           toast.style.transform = 'translateY(6px)';
           setTimeout(() => toast.remove(), 300);
-        }, 3200);
+        }, type === 'error' ? 6000 : 3200);
       }
 
       let autosaveTimer = null;
@@ -1952,10 +2211,14 @@
         // Eventos de selección de estudiante
         listEl.querySelectorAll('[data-select-student]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.activeStudentId = btn.getAttribute('data-select-student');
+            const nextId = btn.getAttribute('data-select-student');
+            if (nextId !== state.activeStudentId) {
+              flushPendingStudentSaves();
+            }
+            state.activeStudentId = nextId;
             const selected = getActiveStudent();
             if (selected) ensureGradeOpen(getStudentGradeGroupKey(selected));
-            saveState();
+            saveConfigToCloud();
             renderAll();
             if (window.innerWidth < 1024) toggleSidebar(false);
           });
@@ -3486,19 +3749,37 @@
         openModal('modal-config');
       }
 
-      function addSingleStudent() {
-        const nuevo = createBlankStudent();
+      function resetSearchAndFilter() {
+        state.searchQuery = '';
+        state.filter = 'all';
+        filterCollapsedGrades.clear();
+        const searchInput = document.getElementById('student-search');
+        if (searchInput) searchInput.value = '';
+        document.querySelectorAll('.filter-chip').forEach((c) => {
+          const active = c.getAttribute('data-filter') === 'all';
+          c.className = active
+            ? 'filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-blue-600 text-white transition'
+            : 'filter-chip flex-1 py-1.5 px-2 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        });
+      }
+
+      async function addSingleStudent() {
+        flushPendingStudentSaves();
+        resetSearchAndFilter();
+        const nuevo = createBlankStudent({ _index: 0 });
         state.students.push(nuevo);
         sortStudentsInState();
         ensureGradeOpen(getStudentGradeGroupKey(nuevo));
         state.activeStudentId = nuevo.id;
         state.viewMode = 'editor';
-        saveState();
         renderAll();
         if (window.innerWidth < 1024) toggleSidebar(false);
         const nameInput = document.getElementById('f-nombre');
         if (nameInput) nameInput.focus();
-        showToast('Nuevo estudiante agregado.', 'success');
+        const ok = await saveStudentsBatchToCloud([nuevo], true);
+        if (ok) {
+          showToast('Nuevo estudiante agregado y guardado en la nube.', 'success');
+        }
       }
 
       function openBulkModal() {
@@ -3571,24 +3852,39 @@
           }
         });
 
-        // Guardar formulario de configuración
-        document.getElementById('form-config').addEventListener('submit', (e) => {
+        // Guardar formulario de configuración (inmediato en anexo03_sistema/config)
+        document.getElementById('form-config').addEventListener('submit', async (e) => {
           e.preventDefault();
-          state.config.year = (document.getElementById('cfg-year').value || '2026').trim();
-          state.config.defaultGrade = document.getElementById('cfg-default-grade').value || '4.° de Primaria';
-          state.config.defaultSection = normalizeSectionValue(document.getElementById('cfg-default-section').value);
-          state.config.ieName = document.getElementById('cfg-ie').value.trim();
-          state.config.teacherName = document.getElementById('cfg-teacher').value.trim();
-          state.config.directorName = document.getElementById('cfg-director').value.trim() || DEFAULT_DIRECTOR_NAME;
-          state.config.placeDate = document.getElementById('cfg-place-date').value.trim();
-          state.config.showContactInPdf = document.getElementById('cfg-show-contact').checked;
-          if (teacherSigPad) state.config.teacherSignature = teacherSigPad.toDataUrl();
-          if (directorSigPad) state.config.directorSignature = directorSigPad.toDataUrl();
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+          const prevLabel = submitBtn ? submitBtn.textContent : '';
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Guardando...';
+          }
+          try {
+            state.config.year = (document.getElementById('cfg-year').value || '2026').trim();
+            state.config.defaultGrade = document.getElementById('cfg-default-grade').value || '4.° de Primaria';
+            state.config.defaultSection = normalizeSectionValue(document.getElementById('cfg-default-section').value);
+            state.config.ieName = document.getElementById('cfg-ie').value.trim();
+            state.config.teacherName = document.getElementById('cfg-teacher').value.trim();
+            state.config.directorName = document.getElementById('cfg-director').value.trim() || DEFAULT_DIRECTOR_NAME;
+            state.config.placeDate = document.getElementById('cfg-place-date').value.trim();
+            state.config.showContactInPdf = document.getElementById('cfg-show-contact').checked;
+            if (teacherSigPad) state.config.teacherSignature = teacherSigPad.toDataUrl();
+            if (directorSigPad) state.config.directorSignature = directorSigPad.toDataUrl();
 
-          saveState();
-          closeModal('modal-config');
-          renderAll();
-          showToast('Datos institucionales y firmas guardados.', 'success');
+            const ok = await saveConfigToCloud();
+            closeModal('modal-config');
+            renderAll();
+            if (ok) {
+              showToast('Datos institucionales y firmas guardados en la nube.', 'success');
+            }
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = prevLabel;
+            }
+          }
         });
 
         // Agregar estudiante individual / carga masiva
@@ -3597,45 +3893,79 @@
         document.getElementById('btn-open-bulk').addEventListener('click', openBulkModal);
         document.getElementById('btn-empty-bulk').addEventListener('click', openBulkModal);
 
-        // Procesar carga masiva de lista
-        document.getElementById('form-bulk').addEventListener('submit', (e) => {
+        // Procesar carga masiva de lista (guardado inmediato en Firebase por lotes de hasta 400)
+        document.getElementById('form-bulk').addEventListener('submit', async (e) => {
           e.preventDefault();
           const gradoBase = document.getElementById('bulk-grade').value || '4.° de Primaria';
           const seccion = normalizeSectionValue(document.getElementById('bulk-section').value);
           const rawText = document.getElementById('bulk-textarea').value || '';
-          const lines = rawText
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean);
 
-          if (lines.length === 0) {
+          const parsedEntries = [];
+          rawText.split(/\r?\n/).forEach((rawLine) => {
+            const trimmedLine = rawLine.trim();
+            if (!trimmedLine) return;
+            let parts;
+            if (trimmedLine.includes(';')) {
+              parts = trimmedLine.split(';');
+            } else if (trimmedLine.includes('\t')) {
+              parts = trimmedLine.split('\t');
+            } else {
+              parts = [trimmedLine];
+            }
+            const nombres = (parts[0] || '').replace(/\s+/g, ' ').trim();
+            const edad = (parts[1] || '').replace(/\s+/g, ' ').trim();
+            if (!nombres) return;
+            parsedEntries.push({ nombres, edad });
+          });
+
+          if (parsedEntries.length === 0) {
             showToast('Ingrese al menos un nombre de estudiante.', 'warning');
             return;
           }
 
-          let firstAddedId = null;
-          let addedCount = 0;
-          lines.forEach((line) => {
-            const parts = line.includes(';') ? line.split(';') : line.split('\t');
-            const nombres = (parts[0] || '').trim();
-            const edad = (parts[1] || '').trim();
-            if (!nombres) return;
-            const st = createBlankStudent({ nombres, edad, gradoBase, seccion });
-            state.students.push(st);
-            addedCount++;
-            if (!firstAddedId) firstAddedId = st.id;
-          });
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+          const prevLabel = submitBtn ? submitBtn.textContent : '';
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = `Guardando ${parsedEntries.length} estudiante(s)...`;
+          }
 
-          if (firstAddedId) {
+          try {
+            await flushPendingStudentSaves();
+
+            const newStudents = parsedEntries.map((entry, index) =>
+              createBlankStudent({
+                id: generateId(index),
+                nombres: entry.nombres,
+                edad: entry.edad,
+                gradoBase,
+                seccion
+              })
+            );
+
+            newStudents.forEach((st) => state.students.push(st));
             sortStudentsInState();
-            ensureGradeOpen(formatFullGrade(gradoBase, seccion) || UNASSIGNED_GRADE_LABEL);
-            state.activeStudentId = firstAddedId;
+            resetSearchAndFilter();
+
+            const targetGradeKey = formatFullGrade(gradoBase, seccion) || UNASSIGNED_GRADE_LABEL;
+            ensureGradeOpen(targetGradeKey);
+            state.activeStudentId = newStudents[0].id;
             state.viewMode = 'editor';
-            saveState();
+
+            // Actualizar UI inmediatamente y confirmar guardado por lotes en Firebase
+            renderAll();
+            const ok = await saveStudentsBatchToCloud(newStudents, true);
             closeModal('modal-bulk');
             renderAll();
             if (window.innerWidth < 1024) toggleSidebar(false);
-            showToast(`Se agregaron ${addedCount} estudiante(s) con áreas de ${LEVEL_LABELS[getLevelFromGrade(gradoBase)]}.`, 'success');
+            if (ok) {
+              showToast(`Se agregaron y guardaron ${newStudents.length} estudiante(s) en Firebase (${LEVEL_LABELS[getLevelFromGrade(gradoBase)]}).`, 'success');
+            }
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = prevLabel;
+            }
           }
         });
 
@@ -3665,10 +3995,11 @@
           sortStudentsInState();
           const idx = state.students.findIndex((s) => s.id === state.activeStudentId);
           if (idx > 0) {
+            flushPendingStudentSaves();
             const target = state.students[idx - 1];
             state.activeStudentId = target.id;
             ensureGradeOpen(getStudentGradeGroupKey(target));
-            saveState();
+            saveConfigToCloud();
             renderAll();
           }
         });
@@ -3677,15 +4008,16 @@
           sortStudentsInState();
           const idx = state.students.findIndex((s) => s.id === state.activeStudentId);
           if (idx >= 0 && idx < state.students.length - 1) {
+            flushPendingStudentSaves();
             const target = state.students[idx + 1];
             state.activeStudentId = target.id;
             ensureGradeOpen(getStudentGradeGroupKey(target));
-            saveState();
+            saveConfigToCloud();
             renderAll();
           }
         });
 
-        // Eliminar estudiante actual
+        // Eliminar estudiante actual (también elimina su documento en la colección estudiantes)
         document.getElementById('btn-delete-student').addEventListener('click', () => {
           const st = getActiveStudent();
           if (!st) return;
@@ -3693,9 +4025,10 @@
             'Eliminar ficha del estudiante',
             `¿Desea eliminar permanentemente la ficha de "${st.nombres || 'Estudiante sin nombre'}"?`,
             'Eliminar',
-            () => {
+            async () => {
+              const deletedId = st.id;
               sortStudentsInState();
-              const idx = state.students.findIndex((s) => s.id === st.id);
+              const idx = state.students.findIndex((s) => s.id === deletedId);
               if (idx >= 0) state.students.splice(idx, 1);
               if (state.students.length > 0) {
                 const nextActive = state.students[Math.min(idx, state.students.length - 1)];
@@ -3704,9 +4037,11 @@
               } else {
                 state.activeStudentId = null;
               }
-              saveState();
               renderAll();
-              showToast('Estudiante eliminado.', 'info');
+              const ok = await deleteStudentFromCloud(deletedId);
+              if (ok) {
+                showToast('Estudiante eliminado de la nube.', 'info');
+              }
             }
           );
         });
@@ -3756,7 +4091,8 @@
 
           sortStudentsInState();
           ensureGradeOpen(getStudentGradeGroupKey(st));
-          saveState();
+          saveStudentToCloud(st, false);
+          saveConfigToCloud();
           renderStudentList();
           updateHeaderProgress(st);
           updateNavigationHeader(st);
@@ -3769,7 +4105,8 @@
           st.grado = formatFullGrade(st.gradoBase, st.seccion);
           sortStudentsInState();
           ensureGradeOpen(getStudentGradeGroupKey(st));
-          saveState();
+          saveStudentToCloud(st, false);
+          saveConfigToCloud();
           renderStudentList();
           updateNavigationHeader(st);
         });
@@ -3955,29 +4292,26 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
-          reader.onload = (ev) => {
+          reader.onload = async (ev) => {
             try {
               const parsed = JSON.parse(ev.target.result);
               if (!parsed || !Array.isArray(parsed.students)) {
                 throw new Error('Formato JSON inválido');
               }
-              state.config = { ...state.config, ...(parsed.config || {}) };
-              if (!state.config.directorName || !state.config.directorName.trim()) {
-                state.config.directorName = DEFAULT_DIRECTOR_NAME;
-              }
-              state.students = parsed.students.map(normalizeStudent);
-              sortStudentsInState();
-              state.activeStudentId = state.students[0] ? state.students[0].id : null;
-              if (Array.isArray(parsed.openGrades)) {
-                state.openGrades = [...new Set(parsed.openGrades.filter((g) => typeof g === 'string' && g.trim()))];
-              } else {
-                const activeSt = getActiveStudent();
-                state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
-              }
+              const previousIds = new Set(state.students.map((s) => s.id));
+              state.students = ensureUniqueStudentIds(parsed.students);
+              applyLoadedConfig(parsed.config, parsed.activeStudentId, parsed.openGrades);
+              resetSearchAndFilter();
               state.viewMode = 'editor';
-              saveState();
+
+              const newIds = new Set(state.students.map((s) => s.id));
+              const idsToDelete = Array.from(previousIds).filter((id) => !newIds.has(id));
+
               renderAll();
-              showToast(`Respaldo cargado: ${state.students.length} estudiante(s).`, 'success');
+              const ok = await saveStudentsBatchToCloud(state.students, true, idsToDelete);
+              if (ok) {
+                showToast(`Respaldo cargado y sincronizado en la nube: ${state.students.length} estudiante(s).`, 'success');
+              }
             } catch (err) {
               console.error('Error restaurando JSON:', err);
               showToast('El archivo seleccionado no es un respaldo válido del Anexo N.° 3.', 'error');
@@ -3986,6 +4320,16 @@
             }
           };
           reader.readAsText(file);
+        });
+
+        // Guardar inmediatamente cualquier cambio pendiente al cerrar o abandonar la pestaña
+        window.addEventListener('beforeunload', () => {
+          flushPendingStudentSaves();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            flushPendingStudentSaves();
+          }
         });
 
         // Cierre de modales (botones, fondo y tecla Escape)
