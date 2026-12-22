@@ -1514,7 +1514,6 @@
       const db = firebase.firestore();
       const CONFIG_DOC_REF = db.collection('anexo03_sistema').doc('config');
       const STUDENTS_COL_REF = db.collection('estudiantes');
-      const LEGACY_DOC_REF = db.collection('anexo03_sistema').doc('datos_generales');
 
       const pendingStudentTimers = new Map();
       const pendingStudentMap = new Map();
@@ -1751,14 +1750,9 @@
         }
         pendingStudentMap.delete(studentId);
 
-        saveLocalBackup();
         setAutosaveBadge('saving', 'Eliminando en la nube...');
         try {
           await STUDENTS_COL_REF.doc(studentId).delete();
-          await CONFIG_DOC_REF.set(buildConfigCloudPayload());
-          if (pendingStudentTimers.size === 0) {
-            setAutosaveBadge('saved', 'Guardado en la nube');
-          }
           return true;
         } catch (err) {
           handleFirestoreError('eliminar estudiante', err);
@@ -2074,127 +2068,72 @@
         );
       }
 
-      async function syncFromCloud({ isInitialLoad = false, showFeedback = false } = {}) {
-        if (!isInitialLoad) {
-          await flushPendingStudentSaves();
-        }
-        setAutosaveBadge('saving', isInitialLoad ? 'Cargando de la nube...' : 'Sincronizando nube...');
+      async function syncFromCloud({ showFeedback = true } = {}) {
+        await flushPendingStudentSaves();
+        setAutosaveBadge('saving', 'Sincronizando nube...');
 
-        // Leer en paralelo la configuración, la colección estudiantes y el documento antiguo datos_generales
-        const [configSnap, studentsSnap, legacySnap] = await Promise.all([
-          CONFIG_DOC_REF.get(),
-          STUDENTS_COL_REF.get(),
-          LEGACY_DOC_REF.get()
-        ]);
-
+        // Leer únicamente la colección estudiantes como única fuente de verdad
+        const studentsSnap = await STUDENTS_COL_REF.get();
         const cloudStudents = ensureUniqueStudentIds(
           studentsSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id }))
         );
 
-        const existingIds = new Set(cloudStudents.map((s) => s.id));
-        const existingNameGradeKeys = new Set(cloudStudents.map(getStudentNameGradeKey).filter(Boolean));
-
-        // Recuperación y fusión automática desde anexo03_sistema/datos_generales sin sobrescribir existentes
-        const missingFromLegacy = [];
-        const legacyData = legacySnap.exists && typeof legacySnap.data() === 'object' ? legacySnap.data() : null;
-
-        if (legacyData && Array.isArray(legacyData.students)) {
-          legacyData.students.forEach((rawSt, idx) => {
-            const st = normalizeStudent(rawSt);
-            const ngKey = getStudentNameGradeKey(st);
-            if (existingIds.has(st.id)) return;
-            if (ngKey && existingNameGradeKeys.has(ngKey)) return;
-            if (!st.id || existingIds.has(st.id)) {
-              st.id = generateId(idx);
-            }
-            existingIds.add(st.id);
-            if (ngKey) existingNameGradeKeys.add(ngKey);
-            missingFromLegacy.push(st);
-          });
-        }
-
-        const hasAnyCloudData = cloudStudents.length > 0 || configSnap.exists || missingFromLegacy.length > 0 || Boolean(legacyData);
-
-        if (!hasAnyCloudData) {
-          return { foundCloudData: false, recoveredCount: 0, totalCount: 0 };
-        }
-
-        const combinedStudents = [...cloudStudents, ...missingFromLegacy];
-
-        if (isInitialLoad) {
-          const configSource = configSnap.exists
-            ? configSnap.data()
-            : (legacyData || {});
-          state.students = combinedStudents;
-          applyLoadedConfig(configSource.config, configSource.activeStudentId, configSource.openGrades);
-          if (configSnap.exists && legacyData && legacyData.config) {
-            mergeConfigMissingFields(legacyData.config);
-          }
-        } else {
-          // Sincronización manual: fusionar sin borrar ningún estudiante ni interrumpir edición en curso
-          const activeId = state.activeStudentId;
-          const keepLocalActive = activeId && isUserEditingActiveStudent()
-            ? state.students.find((s) => s.id === activeId)
-            : null;
-
-          const mergedMap = new Map();
-          combinedStudents.forEach((st) => mergedMap.set(st.id, st));
-          // Mantener cualquier estudiante local pendiente de guardar si todavía no estaba en la nube
-          state.students.forEach((localSt) => {
-            if (!mergedMap.has(localSt.id) && (pendingStudentMap.has(localSt.id) || pendingStudentTimers.has(localSt.id))) {
-              mergedMap.set(localSt.id, localSt);
-            }
-          });
-          if (keepLocalActive) {
-            mergedMap.set(keepLocalActive.id, keepLocalActive);
-          }
-          state.students = Array.from(mergedMap.values());
-          sortStudentsInState();
-
-          if (configSnap.exists) {
-            const cfgData = configSnap.data();
-            if (cfgData && cfgData.config) {
-              mergeConfigMissingFields(cfgData.config);
-            }
-          }
-          if (!state.activeStudentId || !state.students.some((s) => s.id === state.activeStudentId)) {
-            state.activeStudentId = state.students[0] ? state.students[0].id : null;
+        // Cancelar temporizadores obsoletos de documentos que ya no existan en Firestore
+        const validIds = new Set(cloudStudents.map((s) => s.id));
+        for (const [id, timerId] of pendingStudentTimers.entries()) {
+          if (!validIds.has(id)) {
+            clearTimeout(timerId);
+            pendingStudentTimers.delete(id);
+            pendingStudentMap.delete(id);
           }
         }
 
-        // Abrir los acordeones de cualquier estudiante recuperado del documento antiguo
-        missingFromLegacy.forEach((st) => ensureGradeOpen(getStudentGradeGroupKey(st)));
+        // Reemplazar state.students directamente con los documentos actuales de Firestore
+        state.students = cloudStudents;
+        sortStudentsInState();
 
-        // Copiar automáticamente solo los estudiantes faltantes a la colección estudiantes usando db.batch()
-        if (missingFromLegacy.length > 0 || (!configSnap.exists && legacyData)) {
-          const shouldWriteConfig = !configSnap.exists;
-          await saveStudentsBatchToCloud(missingFromLegacy, shouldWriteConfig);
-          showToast(
-            `Recuperación automática: se agregaron ${missingFromLegacy.length} estudiante(s) desde datos anteriores a Firebase.`,
-            'success'
-          );
-        } else {
-          saveLocalBackup();
-          setAutosaveBadge('saved', 'Guardado en la nube');
-          if (showFeedback) {
-            showToast(`Nube sincronizada: ${state.students.length} estudiante(s) actualizados.`, 'success');
+        if (!state.activeStudentId || !state.students.some((s) => s.id === state.activeStudentId)) {
+          state.activeStudentId = state.students[0] ? state.students[0].id : null;
+        }
+        if (state.activeStudentId) {
+          const activeSt = getActiveStudent();
+          if (activeSt && (!Array.isArray(state.openGrades) || state.openGrades.length === 0)) {
+            ensureGradeOpen(getStudentGradeGroupKey(activeSt));
           }
         }
 
-        return {
-          foundCloudData: true,
-          recoveredCount: missingFromLegacy.length,
-          totalCount: state.students.length
-        };
+        // Actualizar localStorage inmediatamente con la lista sincronizada
+        saveLocalBackup();
+        setAutosaveBadge('saved', 'Guardado en la nube');
+
+        if (showFeedback) {
+          showToast(`Nube sincronizada: ${state.students.length} estudiante(s) actualizados.`, 'success');
+        }
+
+        return { totalCount: state.students.length };
       }
 
       async function loadState() {
+        setAutosaveBadge('saving', 'Cargando de la nube...');
         let cloudFailed = false;
 
-        // 1. Cargar y fusionar desde Firebase (colección estudiantes + documento antiguo datos_generales)
+        // 1. Cargar únicamente desde la colección estudiantes y anexo03_sistema/config
         try {
-          const res = await syncFromCloud({ isInitialLoad: true, showFeedback: false });
-          if (res.foundCloudData) {
+          const [configSnap, studentsSnap] = await Promise.all([
+            CONFIG_DOC_REF.get(),
+            STUDENTS_COL_REF.get()
+          ]);
+
+          if (!studentsSnap.empty || configSnap.exists) {
+            const configDoc = configSnap.exists ? configSnap.data() : {};
+            const loadedStudents = studentsSnap.docs.map((doc) => ({
+              ...doc.data(),
+              id: doc.id
+            }));
+            state.students = ensureUniqueStudentIds(loadedStudents);
+            applyLoadedConfig(configDoc.config, configDoc.activeStudentId, configDoc.openGrades);
+            saveLocalBackup();
+            setAutosaveBadge('saved', 'Guardado en la nube');
             return;
           }
         } catch (err) {
@@ -4182,14 +4121,8 @@
             syncCloudBtn.disabled = true;
             if (syncIcon) syncIcon.classList.add('animate-spin');
             try {
-              await syncFromCloud({ isInitialLoad: false, showFeedback: true });
-              updateHeaderSubtitle();
-              renderStudentList();
-              const activeSt = getActiveStudent();
-              if (activeSt) updateNavigationHeader(activeSt);
-              if (!isUserEditingActiveStudent()) {
-                renderEditor();
-              }
+              await syncFromCloud({ showFeedback: true });
+              renderAll();
             } catch (err) {
               handleFirestoreError('sincronizar desde la nube', err);
             } finally {
@@ -4398,7 +4331,7 @@
           }
         });
 
-        // Eliminar estudiante actual (también elimina su documento en la colección estudiantes)
+        // Eliminar estudiante actual (espera confirmación de Firestore antes de borrar localmente)
         document.getElementById('btn-delete-student').addEventListener('click', () => {
           const st = getActiveStudent();
           if (!st) return;
@@ -4407,21 +4340,53 @@
             `¿Desea eliminar permanentemente la ficha de "${st.nombres || 'Estudiante sin nombre'}"?`,
             'Eliminar',
             async () => {
+              const deleteBtn = document.getElementById('btn-delete-student');
               const deletedId = st.id;
-              sortStudentsInState();
-              const idx = state.students.findIndex((s) => s.id === deletedId);
-              if (idx >= 0) state.students.splice(idx, 1);
-              if (state.students.length > 0) {
-                const nextActive = state.students[Math.min(idx, state.students.length - 1)];
-                state.activeStudentId = nextActive.id;
-                ensureGradeOpen(getStudentGradeGroupKey(nextActive));
-              } else {
-                state.activeStudentId = null;
-              }
-              renderAll();
-              const ok = await deleteStudentFromCloud(deletedId);
-              if (ok) {
-                showToast('Estudiante eliminado de la nube.', 'info');
+              if (deleteBtn) deleteBtn.disabled = true;
+              try {
+                // 1. Esperar a que Firestore confirme el borrado del documento antes de actualizar la UI
+                const deletedOk = await deleteStudentFromCloud(deletedId);
+                if (!deletedOk) {
+                  return;
+                }
+
+                // 2. Remover del estado local (si onSnapshot aún no lo removió) y actualizar localStorage
+                sortStudentsInState();
+                const idx = state.students.findIndex((s) => s.id === deletedId);
+                if (idx >= 0) {
+                  state.students.splice(idx, 1);
+                  if (state.students.length > 0) {
+                    const nextActive = state.students[Math.min(idx, state.students.length - 1)];
+                    state.activeStudentId = nextActive.id;
+                    ensureGradeOpen(getStudentGradeGroupKey(nextActive));
+                  } else {
+                    state.activeStudentId = null;
+                  }
+                } else if (!state.activeStudentId || !state.students.some((s) => s.id === state.activeStudentId)) {
+                  if (state.students.length > 0) {
+                    state.activeStudentId = state.students[0].id;
+                    ensureGradeOpen(getStudentGradeGroupKey(state.students[0]));
+                  } else {
+                    state.activeStudentId = null;
+                  }
+                }
+
+                saveLocalBackup();
+                renderAll();
+
+                // 3. Actualizar configuración (activeStudentId y openGrades) en Firebase
+                try {
+                  await CONFIG_DOC_REF.set(buildConfigCloudPayload());
+                  if (pendingStudentTimers.size === 0) {
+                    setAutosaveBadge('saved', 'Guardado en la nube');
+                  }
+                } catch (cfgErr) {
+                  handleFirestoreError('actualizar configuración tras eliminar', cfgErr);
+                }
+
+                showToast('Estudiante eliminado permanentemente de la nube.', 'info');
+              } finally {
+                if (deleteBtn) deleteBtn.disabled = false;
               }
             }
           );
