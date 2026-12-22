@@ -309,10 +309,19 @@
 
       <!-- Cabecera del panel lateral -->
       <div class="p-4 border-b border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
             <h2 class="text-sm font-bold text-slate-900">Lista de Estudiantes</h2>
-            <p id="roster-stats" class="text-xs text-slate-500">0 estudiantes registrados</p>
+            <div class="flex items-center justify-between gap-2 mt-0.5">
+              <p id="roster-stats" class="text-xs text-slate-500 truncate">0 estudiantes registrados</p>
+              <button id="btn-sync-cloud" type="button" title="Sincronizar lista desde Firebase"
+                class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition">
+                <svg id="icon-sync-cloud" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Sincronizar</span>
+              </button>
+            </div>
           </div>
           <button id="btn-close-sidebar" type="button" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1779,6 +1788,146 @@
         });
       }
 
+      function normalizeTextKey(str) {
+        return String(str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function getStudentNameGradeKey(st) {
+        const nameKey = normalizeTextKey(st && st.nombres);
+        if (!nameKey) return '';
+        const gradeKey = normalizeTextKey(getStudentGradeGroupKey(st));
+        return `${nameKey}||${gradeKey}`;
+      }
+
+      function pickMoreCompleteText(currentVal, incomingVal) {
+        const cur = String(currentVal || '');
+        const inc = String(incomingVal || '');
+        const curTrim = cur.trim();
+        const incTrim = inc.trim();
+        if (!curTrim && incTrim) return inc;
+        if (curTrim && incTrim && incTrim.length > curTrim.length) return inc;
+        return cur;
+      }
+
+      function mergeStudentData(existingRaw, incomingRaw) {
+        const existing = normalizeStudent(existingRaw);
+        const incoming = normalizeStudent(incomingRaw);
+        const merged = cleanForFirestore(existing);
+        merged.id = existing.id;
+
+        // Campos de texto simples (completa vacíos o conserva el más completo)
+        [
+          'nombres', 'edad', 'hermanos', 'contactoPPFF',
+          'fortalezas', 'debilidades', 'relacion',
+          'conductaDesc', 'barreras', 'apoyos', 'recomendaciones'
+        ].forEach((field) => {
+          merged[field] = pickMoreCompleteText(merged[field], incoming[field]);
+        });
+
+        // Nota de conducta: completar solo si está vacía
+        if (!String(merged.conductaNota || '').trim() && String(incoming.conductaNota || '').trim()) {
+          merged.conductaNota = incoming.conductaNota;
+        }
+
+        // Grado y sección: completar solo si el existente no tiene grado asignado
+        if (!String(merged.grado || '').trim() && String(incoming.grado || '').trim()) {
+          merged.gradoBase = incoming.gradoBase;
+          merged.seccion = incoming.seccion;
+          merged.nivel = incoming.nivel;
+          merged.grado = incoming.grado;
+        }
+
+        // Sección II: Familia
+        const curVive = merged.familia.viveCon || { selected: [], obs: '' };
+        const incVive = incoming.familia.viveCon || { selected: [], obs: '' };
+        const curViveSel = Array.isArray(curVive.selected) ? curVive.selected : [];
+        const incViveSel = Array.isArray(incVive.selected) ? incVive.selected : [];
+        merged.familia.viveCon = {
+          selected: curViveSel.length === 0
+            ? [...incViveSel]
+            : (incViveSel.length > curViveSel.length ? [...new Set([...curViveSel, ...incViveSel])] : curViveSel),
+          obs: pickMoreCompleteText(curVive.obs, incVive.obs)
+        };
+
+        ['participa', 'comunicacion', 'afectacion', 'apoyo'].forEach((k) => {
+          const curItem = merged.familia[k] || { selected: '', obs: '' };
+          const incItem = incoming.familia[k] || { selected: '', obs: '' };
+          merged.familia[k] = {
+            selected: String(curItem.selected || '').trim() ? curItem.selected : (incItem.selected || ''),
+            obs: pickMoreCompleteText(curItem.obs, incItem.obs)
+          };
+        });
+
+        // Sección IV: Áreas curriculares
+        const incAreaMap = new Map();
+        (incoming.areas || []).forEach((a) => {
+          const key = normalizeAreaKey(a.nombre);
+          if (key) incAreaMap.set(key, a);
+        });
+        const mergedAreaKeys = new Set();
+        merged.areas = (merged.areas || []).map((curArea) => {
+          const key = normalizeAreaKey(curArea.nombre);
+          if (key) mergedAreaKeys.add(key);
+          const incArea = key ? incAreaMap.get(key) : null;
+          if (!incArea) return curArea;
+          return {
+            nombre: curArea.nombre,
+            calificacion: String(curArea.calificacion || '').trim()
+              ? curArea.calificacion
+              : (incArea.calificacion || ''),
+            descripcion: pickMoreCompleteText(curArea.descripcion, incArea.descripcion)
+          };
+        });
+        (incoming.areas || []).forEach((incArea) => {
+          const key = normalizeAreaKey(incArea.nombre);
+          const hasData = Boolean(String(incArea.calificacion || '').trim() || String(incArea.descripcion || '').trim());
+          if (key && !mergedAreaKeys.has(key) && hasData) {
+            merged.areas.push({
+              nombre: incArea.nombre,
+              calificacion: incArea.calificacion || '',
+              descripcion: incArea.descripcion || ''
+            });
+            mergedAreaKeys.add(key);
+          }
+        });
+
+        // Sección V: Asistencia
+        ['asiste', 'puntual', 'justifica'].forEach((k) => {
+          const curItem = merged.asistencia[k] || { selected: '', desc: '' };
+          const incItem = incoming.asistencia[k] || { selected: '', desc: '' };
+          merged.asistencia[k] = {
+            selected: String(curItem.selected || '').trim() ? curItem.selected : (incItem.selected || ''),
+            desc: pickMoreCompleteText(curItem.desc, incItem.desc)
+          };
+        });
+
+        const changed = JSON.stringify(cleanForFirestore(existing)) !== JSON.stringify(cleanForFirestore(merged));
+        return { merged, changed };
+      }
+
+      function mergeConfigMissingFields(incomingCfg) {
+        if (!incomingCfg || typeof incomingCfg !== 'object') return false;
+        let changed = false;
+        ['ieName', 'teacherName', 'placeDate', 'teacherSignature', 'directorSignature'].forEach((field) => {
+          if (!String(state.config[field] || '').trim() && String(incomingCfg[field] || '').trim()) {
+            state.config[field] = incomingCfg[field];
+            changed = true;
+          }
+        });
+        if ((!state.config.directorName || state.config.directorName === DEFAULT_DIRECTOR_NAME) &&
+            incomingCfg.directorName && String(incomingCfg.directorName).trim() &&
+            incomingCfg.directorName !== DEFAULT_DIRECTOR_NAME) {
+          state.config.directorName = String(incomingCfg.directorName).trim();
+          changed = true;
+        }
+        return changed;
+      }
+
       function applyLoadedConfig(cfgObj, savedActiveId, savedOpenGrades) {
         if (cfgObj && typeof cfgObj === 'object') {
           state.config = { ...state.config, ...cfgObj };
@@ -1805,50 +1954,255 @@
         }
       }
 
+      function isUserEditingActiveStudent() {
+        const el = document.activeElement;
+        if (!el) return false;
+        const editorView = document.getElementById('editor-view');
+        if (!editorView || !editorView.contains(el)) return false;
+        const tag = (el.tagName || '').toUpperCase();
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      }
+
+      function studentContentFingerprint(st) {
+        if (!st) return '';
+        const clone = cleanForFirestore(st);
+        delete clone.updatedAt;
+        return JSON.stringify(clone);
+      }
+
+      let unsubscribeStudentsListener = null;
+      let hasReceivedInitialSnapshot = false;
+
+      function subscribeToCloudStudents() {
+        if (typeof unsubscribeStudentsListener === 'function') {
+          unsubscribeStudentsListener();
+          unsubscribeStudentsListener = null;
+        }
+        hasReceivedInitialSnapshot = false;
+
+        unsubscribeStudentsListener = STUDENTS_COL_REF.onSnapshot(
+          (snapshot) => {
+            const changes = snapshot.docChanges();
+            if (!hasReceivedInitialSnapshot) {
+              hasReceivedInitialSnapshot = true;
+              // Sincronizar cualquier diferencia que haya llegado entre loadState() y el primer snapshot
+            }
+
+            let listChanged = false;
+            let activeStudentModifiedRemotely = false;
+            let newlyAddedRemoteCount = 0;
+            const addedGradeKeys = new Set();
+            const isLocalEcho = Boolean(snapshot.metadata && snapshot.metadata.hasPendingWrites);
+
+            changes.forEach((change) => {
+              const docId = change.doc.id;
+              const isDocLocalEcho = Boolean(change.doc.metadata && change.doc.metadata.hasPendingWrites);
+
+              if (change.type === 'added' || change.type === 'modified') {
+                // Nunca sobrescribir un estudiante que el usuario tiene con cambios pendientes locales
+                if (pendingStudentTimers.has(docId) || pendingStudentMap.has(docId)) {
+                  return;
+                }
+                // Evitar interrumpir al usuario si está escribiendo en la ficha activa
+                if (docId === state.activeStudentId && (isDocLocalEcho || isUserEditingActiveStudent())) {
+                  return;
+                }
+
+                const remoteSt = normalizeStudent({ ...change.doc.data(), id: docId });
+                const existingIdx = state.students.findIndex((s) => s.id === docId);
+
+                if (existingIdx >= 0) {
+                  if (studentContentFingerprint(state.students[existingIdx]) !== studentContentFingerprint(remoteSt)) {
+                    state.students[existingIdx] = remoteSt;
+                    listChanged = true;
+                    if (docId === state.activeStudentId) {
+                      activeStudentModifiedRemotely = true;
+                    }
+                  }
+                } else {
+                  state.students.push(remoteSt);
+                  listChanged = true;
+                  if (!isLocalEcho && !isDocLocalEcho) {
+                    newlyAddedRemoteCount++;
+                    addedGradeKeys.add(getStudentGradeGroupKey(remoteSt));
+                  }
+                }
+              } else if (change.type === 'removed') {
+                if (pendingStudentTimers.has(docId) || pendingStudentMap.has(docId)) {
+                  return;
+                }
+                const existingIdx = state.students.findIndex((s) => s.id === docId);
+                if (existingIdx >= 0) {
+                  state.students.splice(existingIdx, 1);
+                  listChanged = true;
+                  if (state.activeStudentId === docId) {
+                    const fallback = state.students[Math.min(existingIdx, state.students.length - 1)] || null;
+                    state.activeStudentId = fallback ? fallback.id : null;
+                    activeStudentModifiedRemotely = true;
+                  }
+                }
+              }
+            });
+
+            if (listChanged) {
+              sortStudentsInState();
+              if (!state.activeStudentId && state.students.length > 0) {
+                state.activeStudentId = state.students[0].id;
+                ensureGradeOpen(getStudentGradeGroupKey(state.students[0]));
+                activeStudentModifiedRemotely = true;
+              }
+              addedGradeKeys.forEach((g) => ensureGradeOpen(g));
+              saveLocalBackup();
+              updateHeaderSubtitle();
+              renderStudentList();
+              const activeSt = getActiveStudent();
+              if (activeSt) updateNavigationHeader(activeSt);
+
+              // Solo re-renderizar el formulario si cambió la ficha activa y el usuario no está escribiendo
+              if (activeStudentModifiedRemotely && !isUserEditingActiveStudent()) {
+                renderEditor();
+              }
+
+              if (newlyAddedRemoteCount > 0) {
+                showToast(`Se sincronizaron ${newlyAddedRemoteCount} estudiante(s) nuevo(s) en tiempo real.`, 'info');
+              }
+            }
+          },
+          (err) => {
+            handleFirestoreError('sincronizar en tiempo real', err);
+          }
+        );
+      }
+
+      async function syncFromCloud({ isInitialLoad = false, showFeedback = false } = {}) {
+        if (!isInitialLoad) {
+          await flushPendingStudentSaves();
+        }
+        setAutosaveBadge('saving', isInitialLoad ? 'Cargando de la nube...' : 'Sincronizando nube...');
+
+        // Leer en paralelo la configuración, la colección estudiantes y el documento antiguo datos_generales
+        const [configSnap, studentsSnap, legacySnap] = await Promise.all([
+          CONFIG_DOC_REF.get(),
+          STUDENTS_COL_REF.get(),
+          LEGACY_DOC_REF.get()
+        ]);
+
+        const cloudStudents = ensureUniqueStudentIds(
+          studentsSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id }))
+        );
+
+        const existingIds = new Set(cloudStudents.map((s) => s.id));
+        const existingNameGradeKeys = new Set(cloudStudents.map(getStudentNameGradeKey).filter(Boolean));
+
+        // Recuperación y fusión automática desde anexo03_sistema/datos_generales sin sobrescribir existentes
+        const missingFromLegacy = [];
+        const legacyData = legacySnap.exists && typeof legacySnap.data() === 'object' ? legacySnap.data() : null;
+
+        if (legacyData && Array.isArray(legacyData.students)) {
+          legacyData.students.forEach((rawSt, idx) => {
+            const st = normalizeStudent(rawSt);
+            const ngKey = getStudentNameGradeKey(st);
+            if (existingIds.has(st.id)) return;
+            if (ngKey && existingNameGradeKeys.has(ngKey)) return;
+            if (!st.id || existingIds.has(st.id)) {
+              st.id = generateId(idx);
+            }
+            existingIds.add(st.id);
+            if (ngKey) existingNameGradeKeys.add(ngKey);
+            missingFromLegacy.push(st);
+          });
+        }
+
+        const hasAnyCloudData = cloudStudents.length > 0 || configSnap.exists || missingFromLegacy.length > 0 || Boolean(legacyData);
+
+        if (!hasAnyCloudData) {
+          return { foundCloudData: false, recoveredCount: 0, totalCount: 0 };
+        }
+
+        const combinedStudents = [...cloudStudents, ...missingFromLegacy];
+
+        if (isInitialLoad) {
+          const configSource = configSnap.exists
+            ? configSnap.data()
+            : (legacyData || {});
+          state.students = combinedStudents;
+          applyLoadedConfig(configSource.config, configSource.activeStudentId, configSource.openGrades);
+          if (configSnap.exists && legacyData && legacyData.config) {
+            mergeConfigMissingFields(legacyData.config);
+          }
+        } else {
+          // Sincronización manual: fusionar sin borrar ningún estudiante ni interrumpir edición en curso
+          const activeId = state.activeStudentId;
+          const keepLocalActive = activeId && isUserEditingActiveStudent()
+            ? state.students.find((s) => s.id === activeId)
+            : null;
+
+          const mergedMap = new Map();
+          combinedStudents.forEach((st) => mergedMap.set(st.id, st));
+          // Mantener cualquier estudiante local pendiente de guardar si todavía no estaba en la nube
+          state.students.forEach((localSt) => {
+            if (!mergedMap.has(localSt.id) && (pendingStudentMap.has(localSt.id) || pendingStudentTimers.has(localSt.id))) {
+              mergedMap.set(localSt.id, localSt);
+            }
+          });
+          if (keepLocalActive) {
+            mergedMap.set(keepLocalActive.id, keepLocalActive);
+          }
+          state.students = Array.from(mergedMap.values());
+          sortStudentsInState();
+
+          if (configSnap.exists) {
+            const cfgData = configSnap.data();
+            if (cfgData && cfgData.config) {
+              mergeConfigMissingFields(cfgData.config);
+            }
+          }
+          if (!state.activeStudentId || !state.students.some((s) => s.id === state.activeStudentId)) {
+            state.activeStudentId = state.students[0] ? state.students[0].id : null;
+          }
+        }
+
+        // Abrir los acordeones de cualquier estudiante recuperado del documento antiguo
+        missingFromLegacy.forEach((st) => ensureGradeOpen(getStudentGradeGroupKey(st)));
+
+        // Copiar automáticamente solo los estudiantes faltantes a la colección estudiantes usando db.batch()
+        if (missingFromLegacy.length > 0 || (!configSnap.exists && legacyData)) {
+          const shouldWriteConfig = !configSnap.exists;
+          await saveStudentsBatchToCloud(missingFromLegacy, shouldWriteConfig);
+          showToast(
+            `Recuperación automática: se agregaron ${missingFromLegacy.length} estudiante(s) desde datos anteriores a Firebase.`,
+            'success'
+          );
+        } else {
+          saveLocalBackup();
+          setAutosaveBadge('saved', 'Guardado en la nube');
+          if (showFeedback) {
+            showToast(`Nube sincronizada: ${state.students.length} estudiante(s) actualizados.`, 'success');
+          }
+        }
+
+        return {
+          foundCloudData: true,
+          recoveredCount: missingFromLegacy.length,
+          totalCount: state.students.length
+        };
+      }
+
       async function loadState() {
-        setAutosaveBadge('saving', 'Cargando de la nube...');
         let cloudFailed = false;
 
-        // 1. Intentar cargar desde la nueva estructura de Firebase Firestore (config + colección estudiantes)
+        // 1. Cargar y fusionar desde Firebase (colección estudiantes + documento antiguo datos_generales)
         try {
-          const [configSnap, studentsSnap] = await Promise.all([
-            CONFIG_DOC_REF.get(),
-            STUDENTS_COL_REF.get()
-          ]);
-
-          if (!studentsSnap.empty || configSnap.exists) {
-            const configDoc = configSnap.exists ? configSnap.data() : {};
-            const loadedStudents = studentsSnap.docs.map((doc) => ({
-              ...doc.data(),
-              id: doc.id
-            }));
-            state.students = ensureUniqueStudentIds(loadedStudents);
-            applyLoadedConfig(configDoc.config, configDoc.activeStudentId, configDoc.openGrades);
-            saveLocalBackup();
-            setAutosaveBadge('saved', 'Guardado en la nube');
+          const res = await syncFromCloud({ isInitialLoad: true, showFeedback: false });
+          if (res.foundCloudData) {
             return;
-          }
-
-          // 2. Migración automática sin pérdida de datos desde anexo03_sistema/datos_generales
-          const legacySnap = await LEGACY_DOC_REF.get();
-          if (legacySnap.exists) {
-            const legacy = legacySnap.data();
-            if (legacy && typeof legacy === 'object') {
-              state.students = ensureUniqueStudentIds(legacy.students || []);
-              applyLoadedConfig(legacy.config, legacy.activeStudentId, legacy.openGrades);
-              const migratedOk = await saveStudentsBatchToCloud(state.students, true);
-              if (migratedOk) {
-                showToast(`Migración automática completada: ${state.students.length} ficha(s) guardada(s) individualmente en Firebase.`, 'success');
-              }
-              return;
-            }
           }
         } catch (err) {
           cloudFailed = true;
           handleFirestoreError('cargar datos de la nube', err);
         }
 
-        // 3. Si aún no hay datos en Firebase (o falló la conexión), cargar de localStorage
+        // 2. Si aún no hay datos en Firebase (o falló la conexión), cargar de localStorage
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
@@ -1866,7 +2220,7 @@
           console.error('Error cargando estado local:', err);
         }
 
-        // 4. Primera vez absoluta: crear estudiante de ejemplo y subirlo a la nube
+        // 3. Primera vez absoluta: crear estudiante de ejemplo y subirlo a la nube
         const sample = createSampleStudent();
         state.students = [sample];
         state.activeStudentId = sample.id;
@@ -3789,8 +4143,7 @@
         openModal('modal-bulk');
       }
 
-      function renderAll() {
-        // Actualizar subtítulo superior
+      function updateHeaderSubtitle() {
         const subtitleEl = document.getElementById('header-subtitle');
         if (subtitleEl) {
           const parts = [];
@@ -3801,6 +4154,10 @@
           parts.push(`${state.students.length} ficha${state.students.length === 1 ? '' : 's'}`);
           subtitleEl.textContent = parts.join(' · ');
         }
+      }
+
+      function renderAll() {
+        updateHeaderSubtitle();
 
         // Etiqueta del botón Vista Previa
         const previewBtnLabel = document.getElementById('preview-btn-label');
@@ -3813,10 +4170,34 @@
       }
 
       function bindEvents() {
-        // Sidebar móvil
+        // Sidebar móvil y botón Sincronizar nube
         document.getElementById('btn-toggle-sidebar').addEventListener('click', () => toggleSidebar());
         document.getElementById('btn-close-sidebar').addEventListener('click', () => toggleSidebar(false));
         document.getElementById('sidebar-backdrop').addEventListener('click', () => toggleSidebar(false));
+
+        const syncCloudBtn = document.getElementById('btn-sync-cloud');
+        if (syncCloudBtn) {
+          syncCloudBtn.addEventListener('click', async () => {
+            const syncIcon = document.getElementById('icon-sync-cloud');
+            syncCloudBtn.disabled = true;
+            if (syncIcon) syncIcon.classList.add('animate-spin');
+            try {
+              await syncFromCloud({ isInitialLoad: false, showFeedback: true });
+              updateHeaderSubtitle();
+              renderStudentList();
+              const activeSt = getActiveStudent();
+              if (activeSt) updateNavigationHeader(activeSt);
+              if (!isUserEditingActiveStudent()) {
+                renderEditor();
+              }
+            } catch (err) {
+              handleFirestoreError('sincronizar desde la nube', err);
+            } finally {
+              syncCloudBtn.disabled = false;
+              if (syncIcon) syncIcon.classList.remove('animate-spin');
+            }
+          });
+        }
 
         // Configuración institucional y firmas
         document.getElementById('btn-open-config').addEventListener('click', openConfigModal);
@@ -4298,22 +4679,94 @@
               if (!parsed || !Array.isArray(parsed.students)) {
                 throw new Error('Formato JSON inválido');
               }
-              const previousIds = new Set(state.students.map((s) => s.id));
-              state.students = ensureUniqueStudentIds(parsed.students);
-              applyLoadedConfig(parsed.config, parsed.activeStudentId, parsed.openGrades);
+
+              await flushPendingStudentSaves();
+
+              // FUSIONAR estudiantes del respaldo JSON con los actuales (sin borrar ninguno)
+              const byId = new Map();
+              const byNameGrade = new Map();
+              state.students.forEach((st) => {
+                byId.set(st.id, st);
+                const ngKey = getStudentNameGradeKey(st);
+                if (ngKey && !byNameGrade.has(ngKey)) {
+                  byNameGrade.set(ngKey, st);
+                }
+              });
+
+              const toUpload = [];
+              const importedGrades = new Set();
+              let addedCount = 0;
+              let updatedCount = 0;
+              let firstNewId = null;
+
+              parsed.students.forEach((rawSt, idx) => {
+                const incoming = normalizeStudent(rawSt);
+                const ngKey = getStudentNameGradeKey(incoming);
+                const existing = (incoming.id && byId.get(incoming.id))
+                  || (ngKey && byNameGrade.get(ngKey))
+                  || null;
+
+                if (existing) {
+                  const { merged, changed } = mergeStudentData(existing, incoming);
+                  importedGrades.add(getStudentGradeGroupKey(merged));
+                  if (changed) {
+                    const existingIdx = state.students.findIndex((s) => s.id === existing.id);
+                    if (existingIdx >= 0) {
+                      state.students[existingIdx] = merged;
+                    }
+                    byId.set(merged.id, merged);
+                    const mergedNgKey = getStudentNameGradeKey(merged);
+                    if (mergedNgKey) byNameGrade.set(mergedNgKey, merged);
+                    toUpload.push(merged);
+                    updatedCount++;
+                  }
+                } else {
+                  if (!incoming.id || byId.has(incoming.id)) {
+                    incoming.id = generateId(idx);
+                  }
+                  state.students.push(incoming);
+                  byId.set(incoming.id, incoming);
+                  if (ngKey) byNameGrade.set(ngKey, incoming);
+                  toUpload.push(incoming);
+                  importedGrades.add(getStudentGradeGroupKey(incoming));
+                  if (!firstNewId) firstNewId = incoming.id;
+                  addedCount++;
+                }
+              });
+
+              // Completar solo campos institucionales vacíos sin sobrescribir firmas ni datos existentes
+              const configChanged = mergeConfigMissingFields(parsed.config);
+
+              sortStudentsInState();
               resetSearchAndFilter();
+              importedGrades.forEach((g) => ensureGradeOpen(g));
+
+              if (firstNewId) {
+                state.activeStudentId = firstNewId;
+              } else if (!state.activeStudentId && state.students.length > 0) {
+                state.activeStudentId = state.students[0].id;
+              }
               state.viewMode = 'editor';
 
-              const newIds = new Set(state.students.map((s) => s.id));
-              const idsToDelete = Array.from(previousIds).filter((id) => !newIds.has(id));
-
               renderAll();
-              const ok = await saveStudentsBatchToCloud(state.students, true, idsToDelete);
+
+              const ok = toUpload.length > 0 || configChanged || importedGrades.size > 0
+                ? await saveStudentsBatchToCloud(toUpload, true)
+                : true;
+
               if (ok) {
-                showToast(`Respaldo cargado y sincronizado en la nube: ${state.students.length} estudiante(s).`, 'success');
+                if (addedCount > 0 && updatedCount > 0) {
+                  showToast(`Respaldo fusionado: ${addedCount} estudiante(s) nuevo(s) agregado(s) y ${updatedCount} ficha(s) complementada(s).`, 'success');
+                } else if (addedCount > 0) {
+                  showToast(`Respaldo fusionado: ${addedCount} estudiante(s) nuevo(s) agregado(s) y guardado(s) en Firebase.`, 'success');
+                } else if (updatedCount > 0) {
+                  showToast(`Respaldo fusionado: 0 nuevos; ${updatedCount} ficha(s) existente(s) complementada(s).`, 'success');
+                } else {
+                  showToast('Respaldo analizado: 0 estudiantes nuevos (todos ya estaban registrados).', 'info');
+                }
               }
             } catch (err) {
-              console.error('Error restaurando JSON:', err);
+              console.error('Error fusionando JSON:', err);
               showToast('El archivo seleccionado no es un respaldo válido del Anexo N.° 3.', 'error');
             } finally {
               e.target.value = '';
@@ -4379,6 +4832,7 @@
         await loadState();
         bindEvents();
         renderAll();
+        subscribeToCloudStudents();
       }
 
       if (document.readyState === 'loading') {
