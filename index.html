@@ -1160,6 +1160,113 @@
         return { gradoBase: fallbackMap[lvl], seccion: '' };
       }
 
+      const UNASSIGNED_GRADE_LABEL = 'Sin grado asignado';
+
+      // Mapa de orden oficial de grados según GRADE_CATALOG (Inicial -> Primaria -> Secundaria)
+      const GRADE_ORDER_MAP = new Map();
+      (() => {
+        let idx = 0;
+        for (const grp of GRADE_CATALOG) {
+          for (const item of grp.items) {
+            GRADE_ORDER_MAP.set(item.value, idx++);
+          }
+        }
+      })();
+
+      function getStudentGradeGroupKey(st) {
+        const raw = st && st.grado ? String(st.grado).trim() : '';
+        return raw || UNASSIGNED_GRADE_LABEL;
+      }
+
+      function getGradeSortInfo(gradeLabel, st = null) {
+        const raw = String(gradeLabel || '').trim();
+        if (!raw || raw === UNASSIGNED_GRADE_LABEL) {
+          return { rank: Number.MAX_SAFE_INTEGER, section: '', label: UNASSIGNED_GRADE_LABEL };
+        }
+
+        for (const grp of GRADE_CATALOG) {
+          for (const item of grp.items) {
+            if (raw === item.value) {
+              return { rank: GRADE_ORDER_MAP.get(item.value), section: '', label: raw };
+            }
+            if (raw.startsWith(item.value)) {
+              const sec = raw
+                .slice(item.value.length)
+                .replace(/^[\s\-–]+/, '')
+                .replace(/^secci[oó]n\s*/i, '')
+                .trim();
+              return { rank: GRADE_ORDER_MAP.get(item.value), section: sec, label: raw };
+            }
+          }
+        }
+
+        if (st && st.gradoBase && GRADE_ORDER_MAP.has(st.gradoBase)) {
+          return {
+            rank: GRADE_ORDER_MAP.get(st.gradoBase),
+            section: normalizeSectionValue(st.seccion || ''),
+            label: raw
+          };
+        }
+
+        return { rank: GRADE_ORDER_MAP.size + 1, section: '', label: raw };
+      }
+
+      function compareGradeLabels(labelA, labelB, stA = null, stB = null) {
+        const infoA = getGradeSortInfo(labelA, stA);
+        const infoB = getGradeSortInfo(labelB, stB);
+        if (infoA.rank !== infoB.rank) return infoA.rank - infoB.rank;
+        const secCmp = infoA.section.localeCompare(infoB.section, 'es', { sensitivity: 'base', numeric: true });
+        if (secCmp !== 0) return secCmp;
+        return infoA.label.localeCompare(infoB.label, 'es', { sensitivity: 'base' });
+      }
+
+      function compareStudents(a, b) {
+        const gradeCmp = compareGradeLabels(
+          getStudentGradeGroupKey(a),
+          getStudentGradeGroupKey(b),
+          a,
+          b
+        );
+        if (gradeCmp !== 0) return gradeCmp;
+        const nameA = String(a.nombres || '').trim();
+        const nameB = String(b.nombres || '').trim();
+        const nameCmp = nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+        if (nameCmp !== 0) return nameCmp;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      }
+
+      function sortStudentsInState() {
+        state.students.sort(compareStudents);
+      }
+
+      function ensureGradeOpen(gradeLabel) {
+        const key = String(gradeLabel || '').trim() || UNASSIGNED_GRADE_LABEL;
+        if (!Array.isArray(state.openGrades)) state.openGrades = [];
+        if (!state.openGrades.includes(key)) {
+          state.openGrades.push(key);
+        }
+        filterCollapsedGrades.delete(key);
+      }
+
+      function toggleGradeOpen(gradeLabel, isFiltering) {
+        const key = String(gradeLabel || '').trim() || UNASSIGNED_GRADE_LABEL;
+        if (isFiltering) {
+          if (filterCollapsedGrades.has(key)) {
+            filterCollapsedGrades.delete(key);
+          } else {
+            filterCollapsedGrades.add(key);
+          }
+          return;
+        }
+        if (!Array.isArray(state.openGrades)) state.openGrades = [];
+        if (state.openGrades.includes(key)) {
+          state.openGrades = state.openGrades.filter((g) => g !== key);
+        } else {
+          state.openGrades.push(key);
+        }
+        saveState();
+      }
+
       function buildAreasForLevel(levelKey, existingAreas = []) {
         const template = AREAS_BY_LEVEL[levelKey] || AREAS_BY_LEVEL.primaria;
         const existingMap = new Map();
@@ -1273,11 +1380,13 @@
         },
         students: [],
         activeStudentId: null,
+        openGrades: [],
         viewMode: 'editor', // 'editor' | 'preview'
         searchQuery: '',
         filter: 'all' // 'all' | 'incomplete' | 'alert'
       };
 
+      let filterCollapsedGrades = new Set();
       let pendingConfirmCallback = null;
       let teacherSigPad = null;
       let directorSigPad = null;
@@ -1398,10 +1507,17 @@
       let cloudSaveTimer = null;
 
       function saveState() {
+        sortStudentsInState();
+        const validGradeKeys = new Set(state.students.map(getStudentGradeGroupKey));
+        state.openGrades = [...new Set(
+          (Array.isArray(state.openGrades) ? state.openGrades : []).filter((g) => validGradeKeys.has(g))
+        )];
+
         const payload = {
           config: state.config,
           students: state.students,
           activeStudentId: state.activeStudentId,
+          openGrades: state.openGrades,
           updatedAt: new Date().toISOString()
         };
 
@@ -1448,8 +1564,15 @@
               );
               if (Array.isArray(parsed.students)) {
                 state.students = parsed.students.map(normalizeStudent);
+                sortStudentsInState();
               }
               state.activeStudentId = parsed.activeStudentId || (state.students[0] ? state.students[0].id : null);
+              if (Array.isArray(parsed.openGrades)) {
+                state.openGrades = [...new Set(parsed.openGrades.filter((g) => typeof g === 'string' && g.trim()))];
+              } else {
+                const activeSt = getActiveStudent();
+                state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
+              }
               return;
             }
           }
@@ -1472,8 +1595,15 @@
               );
               if (Array.isArray(parsed.students)) {
                 state.students = parsed.students.map(normalizeStudent);
+                sortStudentsInState();
               }
               state.activeStudentId = parsed.activeStudentId || (state.students[0] ? state.students[0].id : null);
+              if (Array.isArray(parsed.openGrades)) {
+                state.openGrades = [...new Set(parsed.openGrades.filter((g) => typeof g === 'string' && g.trim()))];
+              } else {
+                const activeSt = getActiveStudent();
+                state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
+              }
               saveState();
               return;
             }
@@ -1486,26 +1616,32 @@
         const sample = createSampleStudent();
         state.students = [sample];
         state.activeStudentId = sample.id;
+        state.openGrades = [getStudentGradeGroupKey(sample)];
         saveState();
       }
 
       function normalizeStudent(st) {
-        const parsed = st.gradoBase
-          ? { gradoBase: st.gradoBase, seccion: normalizeSectionValue(st.seccion || '') }
-          : parseGradeString(st.grado);
+        const hasGradoBase = Boolean(st.gradoBase && String(st.gradoBase).trim());
+        const hasGrado = Boolean(st.grado && String(st.grado).trim());
+        const parsed = hasGradoBase
+          ? { gradoBase: String(st.gradoBase).trim(), seccion: normalizeSectionValue(st.seccion || '') }
+          : (hasGrado ? parseGradeString(st.grado) : { gradoBase: '', seccion: normalizeSectionValue(st.seccion || '') });
         parsed.seccion = normalizeSectionValue(parsed.seccion);
         const nivel = st.nivel || getLevelFromGrade(parsed.gradoBase);
         const blank = createBlankStudent({
           gradoBase: parsed.gradoBase,
           seccion: parsed.seccion
         });
+        const finalGrado = hasGrado
+          ? String(st.grado).trim()
+          : (parsed.gradoBase ? formatFullGrade(parsed.gradoBase, parsed.seccion) : '');
         return {
           ...blank,
           ...st,
           gradoBase: parsed.gradoBase,
           seccion: parsed.seccion,
           nivel,
-          grado: st.grado || formatFullGrade(parsed.gradoBase, parsed.seccion),
+          grado: finalGrado,
           familia: {
             viveCon: { ...blank.familia.viveCon, ...(st.familia?.viveCon || {}) },
             participa: { ...blank.familia.participa, ...(st.familia?.participa || {}) },
@@ -1655,16 +1791,22 @@
         const listEl = document.getElementById('student-list');
         const statsEl = document.getElementById('roster-stats');
 
+        // Garantizar orden agrupado por grado (GRADE_CATALOG + sección) y alfabético por nombres
+        sortStudentsInState();
+
         const total = state.students.length;
         const completedCount = state.students.filter((s) => computeStudentProgress(s) >= 85).length;
         statsEl.textContent = `${total} estudiante${total === 1 ? '' : 's'} · ${completedCount} completos`;
 
         // Filtrado
         const q = state.searchQuery.trim().toLowerCase();
+        const isFiltering = Boolean(q) || state.filter !== 'all';
         const filtered = state.students.filter((st) => {
+          const gradeLabel = getStudentGradeGroupKey(st);
           const matchesQuery = !q ||
-            st.nombres.toLowerCase().includes(q) ||
-            st.grado.toLowerCase().includes(q);
+            (st.nombres || '').toLowerCase().includes(q) ||
+            (st.grado || '').toLowerCase().includes(q) ||
+            gradeLabel.toLowerCase().includes(q);
           if (!matchesQuery) return false;
           if (state.filter === 'incomplete') return computeStudentProgress(st) < 100;
           if (state.filter === 'alert') return isConductAlert(st);
@@ -1680,49 +1822,129 @@
           return;
         }
 
-        listEl.innerHTML = filtered.map((st) => {
-          const realIndex = state.students.findIndex((item) => item.id === st.id) + 1;
-          const progress = computeStudentProgress(st);
-          const isActive = st.id === state.activeStudentId;
-          const alert = isConductAlert(st);
+        // Agrupar estudiantes filtrados por grado y sección
+        const groupsMap = new Map();
+        filtered.forEach((st) => {
+          const key = getStudentGradeGroupKey(st);
+          if (!groupsMap.has(key)) {
+            groupsMap.set(key, []);
+          }
+          groupsMap.get(key).push(st);
+        });
+
+        // Ordenar grupos según GRADE_CATALOG y sección alfabéticamente, y estudiantes por nombres (localeCompare 'es')
+        const groups = Array.from(groupsMap.entries())
+          .map(([grade, students]) => ({
+            grade,
+            students: students.sort(compareStudents)
+          }))
+          .sort((a, b) => compareGradeLabels(a.grade, b.grade, a.students[0], b.students[0]));
+
+        const openSet = new Set(Array.isArray(state.openGrades) ? state.openGrades : []);
+
+        listEl.innerHTML = groups.map((group) => {
+          const isOpen = isFiltering
+            ? !filterCollapsedGrades.has(group.grade)
+            : openSet.has(group.grade);
+          const hasActive = group.students.some((st) => st.id === state.activeStudentId);
+
+          const studentsHtml = isOpen
+            ? `
+              <div class="p-2 space-y-1.5 bg-white/80">
+                ${group.students.map((st) => {
+                  const realIndex = state.students.findIndex((item) => item.id === st.id) + 1;
+                  const progress = computeStudentProgress(st);
+                  const isActive = st.id === state.activeStudentId;
+                  const alert = isConductAlert(st);
+
+                  return `
+                    <button type="button" data-select-student="${st.id}"
+                      class="w-full text-left p-2.5 rounded-xl border transition group ${
+                        isActive
+                          ? 'bg-blue-50/90 border-blue-400 shadow-sm'
+                          : 'bg-white hover:bg-slate-50 border-slate-200'
+                      }">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-bold ${isActive ? 'text-blue-700' : 'text-slate-400'}">#${realIndex}</span>
+                            <p class="text-xs font-bold text-slate-900 truncate">
+                              ${escapeHtml(st.nombres || 'Estudiante sin nombre')}
+                            </p>
+                          </div>
+                          ${st.edad ? `
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">
+                              Edad: ${escapeHtml(st.edad)}
+                            </p>
+                          ` : ''}
+                        </div>
+                        ${alert ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">&lt;11</span>' : ''}
+                      </div>
+                      <div class="mt-2 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div class="h-full rounded-full transition-all ${
+                            progress === 100 ? 'bg-emerald-500' : progress >= 50 ? 'bg-blue-500' : 'bg-amber-400'
+                          }" style="width: ${progress}%"></div>
+                        </div>
+                        <span class="text-[10px] font-semibold text-slate-500 w-7 text-right">${progress}%</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `
+            : '';
 
           return `
-            <button type="button" data-select-student="${st.id}"
-              class="w-full text-left p-3 rounded-xl border transition group ${
-                isActive
-                  ? 'bg-blue-50/90 border-blue-400 shadow-sm'
-                  : 'bg-white hover:bg-slate-50 border-slate-200'
-              }">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-bold ${isActive ? 'text-blue-700' : 'text-slate-400'}">#${realIndex}</span>
-                    <p class="text-xs font-bold text-slate-900 truncate">
-                      ${escapeHtml(st.nombres || 'Estudiante sin nombre')}
-                    </p>
-                  </div>
-                  <p class="text-[11px] text-slate-500 truncate mt-0.5">
-                    ${escapeHtml(st.grado || 'Grado sin indicar')}${st.edad ? ' · ' + escapeHtml(st.edad) : ''}
-                  </p>
+            <div class="rounded-xl border transition overflow-hidden ${
+              hasActive && !isOpen
+                ? 'border-blue-300 bg-blue-50/40'
+                : 'border-slate-200 bg-slate-50/60'
+            }">
+              <button type="button" data-toggle-grade="${escapeHtml(group.grade)}" aria-expanded="${isOpen ? 'true' : 'false'}"
+                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
+                  isOpen
+                    ? 'bg-slate-100/90 border-b border-slate-200/80'
+                    : 'hover:bg-slate-100/80'
+                }">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <svg class="w-4 h-4 shrink-0 transition-transform duration-200 ${
+                    isOpen ? 'rotate-90 text-blue-600' : 'text-slate-400'
+                  }" fill="none" stroke="currentColor" stroke-width="2.25" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                  <span class="text-xs font-bold truncate ${
+                    hasActive ? 'text-blue-800' : 'text-slate-700'
+                  }" title="${escapeHtml(group.grade)}">
+                    ${escapeHtml(group.grade)}
+                  </span>
                 </div>
-                ${alert ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">&lt;11</span>' : ''}
-              </div>
-              <div class="mt-2 flex items-center gap-2">
-                <div class="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                  <div class="h-full rounded-full transition-all ${
-                    progress === 100 ? 'bg-emerald-500' : progress >= 50 ? 'bg-blue-500' : 'bg-amber-400'
-                  }" style="width: ${progress}%"></div>
-                </div>
-                <span class="text-[10px] font-semibold text-slate-500 w-7 text-right">${progress}%</span>
-              </div>
-            </button>
+                <span class="shrink-0 inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-bold ${
+                  hasActive ? 'bg-blue-600 text-white' : 'bg-slate-200/90 text-slate-700'
+                }">
+                  ${group.students.length}
+                </span>
+              </button>
+              ${studentsHtml}
+            </div>
           `;
         }).join('');
 
-        // Eventos de selección
+        // Eventos para abrir/cerrar acordeón de grado
+        listEl.querySelectorAll('[data-toggle-grade]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const gradeKey = btn.getAttribute('data-toggle-grade');
+            toggleGradeOpen(gradeKey, isFiltering);
+            renderStudentList();
+          });
+        });
+
+        // Eventos de selección de estudiante
         listEl.querySelectorAll('[data-select-student]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.activeStudentId = btn.getAttribute('data-select-student');
+            const selected = getActiveStudent();
+            if (selected) ensureGradeOpen(getStudentGradeGroupKey(selected));
             saveState();
             renderAll();
             if (window.innerWidth < 1024) toggleSidebar(false);
@@ -2052,6 +2274,15 @@
       function updateHeaderProgress(st) {
         const progress = computeStudentProgress(st);
         document.getElementById('student-progress-pill').textContent = `${progress}% completado`;
+      }
+
+      function updateNavigationHeader(st) {
+        if (!st) return;
+        const idx = state.students.findIndex((s) => s.id === st.id);
+        if (idx < 0) return;
+        document.getElementById('student-index-badge').textContent = `Estudiante #${idx + 1} de ${state.students.length}`;
+        document.getElementById('btn-prev-student').disabled = idx <= 0;
+        document.getElementById('btn-next-student').disabled = idx >= state.students.length - 1;
       }
 
       /* =========================================================================
@@ -3238,6 +3469,8 @@
       function addSingleStudent() {
         const nuevo = createBlankStudent();
         state.students.push(nuevo);
+        sortStudentsInState();
+        ensureGradeOpen(getStudentGradeGroupKey(nuevo));
         state.activeStudentId = nuevo.id;
         state.viewMode = 'editor';
         saveState();
@@ -3361,6 +3594,7 @@
           }
 
           let firstAddedId = null;
+          let addedCount = 0;
           lines.forEach((line) => {
             const parts = line.includes(';') ? line.split(';') : line.split('\t');
             const nombres = (parts[0] || '').trim();
@@ -3368,29 +3602,34 @@
             if (!nombres) return;
             const st = createBlankStudent({ nombres, edad, gradoBase, seccion });
             state.students.push(st);
+            addedCount++;
             if (!firstAddedId) firstAddedId = st.id;
           });
 
           if (firstAddedId) {
+            sortStudentsInState();
+            ensureGradeOpen(formatFullGrade(gradoBase, seccion) || UNASSIGNED_GRADE_LABEL);
             state.activeStudentId = firstAddedId;
             state.viewMode = 'editor';
             saveState();
             closeModal('modal-bulk');
             renderAll();
             if (window.innerWidth < 1024) toggleSidebar(false);
-            showToast(`Se agregaron ${lines.length} estudiante(s) con áreas de ${LEVEL_LABELS[getLevelFromGrade(gradoBase)]}.`, 'success');
+            showToast(`Se agregaron ${addedCount} estudiante(s) con áreas de ${LEVEL_LABELS[getLevelFromGrade(gradoBase)]}.`, 'success');
           }
         });
 
         // Buscador y filtros del panel lateral
         document.getElementById('student-search').addEventListener('input', (e) => {
           state.searchQuery = e.target.value;
+          filterCollapsedGrades.clear();
           renderStudentList();
         });
 
         document.querySelectorAll('.filter-chip').forEach((chip) => {
           chip.addEventListener('click', () => {
             state.filter = chip.getAttribute('data-filter') || 'all';
+            filterCollapsedGrades.clear();
             document.querySelectorAll('.filter-chip').forEach((c) => {
               const active = c === chip;
               c.className = active
@@ -3401,20 +3640,26 @@
           });
         });
 
-        // Navegación entre estudiantes
+        // Navegación entre estudiantes (respeta orden agrupado por grado y alfabético)
         document.getElementById('btn-prev-student').addEventListener('click', () => {
+          sortStudentsInState();
           const idx = state.students.findIndex((s) => s.id === state.activeStudentId);
           if (idx > 0) {
-            state.activeStudentId = state.students[idx - 1].id;
+            const target = state.students[idx - 1];
+            state.activeStudentId = target.id;
+            ensureGradeOpen(getStudentGradeGroupKey(target));
             saveState();
             renderAll();
           }
         });
 
         document.getElementById('btn-next-student').addEventListener('click', () => {
+          sortStudentsInState();
           const idx = state.students.findIndex((s) => s.id === state.activeStudentId);
           if (idx >= 0 && idx < state.students.length - 1) {
-            state.activeStudentId = state.students[idx + 1].id;
+            const target = state.students[idx + 1];
+            state.activeStudentId = target.id;
+            ensureGradeOpen(getStudentGradeGroupKey(target));
             saveState();
             renderAll();
           }
@@ -3429,10 +3674,13 @@
             `¿Desea eliminar permanentemente la ficha de "${st.nombres || 'Estudiante sin nombre'}"?`,
             'Eliminar',
             () => {
+              sortStudentsInState();
               const idx = state.students.findIndex((s) => s.id === st.id);
-              state.students.splice(idx, 1);
+              if (idx >= 0) state.students.splice(idx, 1);
               if (state.students.length > 0) {
-                state.activeStudentId = state.students[Math.min(idx, state.students.length - 1)].id;
+                const nextActive = state.students[Math.min(idx, state.students.length - 1)];
+                state.activeStudentId = nextActive.id;
+                ensureGradeOpen(getStudentGradeGroupKey(nextActive));
               } else {
                 state.activeStudentId = null;
               }
@@ -3449,9 +3697,11 @@
           if (!st) return;
           st.nombres = e.target.value;
           document.getElementById('active-student-title').textContent = st.nombres || 'Estudiante sin nombre';
+          sortStudentsInState();
           saveState();
           renderStudentList();
           updateHeaderProgress(st);
+          updateNavigationHeader(st);
         });
 
         document.getElementById('f-edad').addEventListener('input', (e) => {
@@ -3484,9 +3734,12 @@
             showToast(`Áreas actualizadas automáticamente para ${LEVEL_LABELS[newLevel]}.`, 'info');
           }
 
+          sortStudentsInState();
+          ensureGradeOpen(getStudentGradeGroupKey(st));
           saveState();
           renderStudentList();
           updateHeaderProgress(st);
+          updateNavigationHeader(st);
         });
 
         document.getElementById('f-seccion').addEventListener('change', (e) => {
@@ -3494,8 +3747,11 @@
           if (!st) return;
           st.seccion = normalizeSectionValue(e.target.value);
           st.grado = formatFullGrade(st.gradoBase, st.seccion);
+          sortStudentsInState();
+          ensureGradeOpen(getStudentGradeGroupKey(st));
           saveState();
           renderStudentList();
+          updateNavigationHeader(st);
         });
 
         document.getElementById('f-hermanos').addEventListener('input', (e) => {
@@ -3635,12 +3891,13 @@
         document.getElementById('btn-bottom-export-one').addEventListener('click', exportCurrent);
         document.getElementById('btn-preview-download-pdf').addEventListener('click', exportCurrent);
 
-        // Exportar PDF consolidado de toda el aula
+        // Exportar PDF consolidado de toda el aula (respeta orden agrupado por grado y alfabético)
         const exportAll = () => {
           if (state.students.length === 0) {
             showToast('No hay estudiantes registrados para exportar.', 'warning');
             return;
           }
+          sortStudentsInState();
           const yearStr = (state.config.year || '2026').trim();
           exportPdfForStudents(state.students, `Anexo3_${yearStr}_Aula_Completa.pdf`);
         };
@@ -3650,11 +3907,13 @@
         // Respaldo y restauración en JSON
         document.getElementById('btn-backup-json').addEventListener('click', () => {
           try {
+            sortStudentsInState();
             const payload = JSON.stringify({
               version: 1,
               exportedAt: new Date().toISOString(),
               config: state.config,
-              students: state.students
+              students: state.students,
+              openGrades: state.openGrades
             }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3687,7 +3946,14 @@
                 state.config.directorName = DEFAULT_DIRECTOR_NAME;
               }
               state.students = parsed.students.map(normalizeStudent);
+              sortStudentsInState();
               state.activeStudentId = state.students[0] ? state.students[0].id : null;
+              if (Array.isArray(parsed.openGrades)) {
+                state.openGrades = [...new Set(parsed.openGrades.filter((g) => typeof g === 'string' && g.trim()))];
+              } else {
+                const activeSt = getActiveStudent();
+                state.openGrades = activeSt ? [getStudentGradeGroupKey(activeSt)] : [];
+              }
               state.viewMode = 'editor';
               saveState();
               renderAll();
